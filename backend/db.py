@@ -1,0 +1,149 @@
+"""The database: SQLAlchemy Core tables, engine and migrations."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from fastapi import Request
+
+from sqlalchemy import (
+    Boolean,
+    Column,
+    Date,
+    DateTime,
+    Engine,
+    Float,
+    ForeignKey,
+    Integer,
+    MetaData,
+    String,
+    Table,
+    Text,
+    create_engine,
+    event,
+    func,
+)
+
+from . import config
+
+metadata = MetaData()
+
+
+def _timestamps() -> list[Column]:
+    return [
+        Column("created_at", DateTime, nullable=False, server_default=func.current_timestamp()),
+        Column("updated_at", DateTime, nullable=False, server_default=func.current_timestamp()),
+    ]
+
+
+organizations = Table(
+    "organizations",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("name", String(200, collation="NOCASE"), nullable=False, unique=True),
+    Column("website", String(2000), nullable=False),
+    Column("industry", String(100), nullable=False),
+    Column("notes", Text, nullable=False),
+    *_timestamps(),
+    sqlite_autoincrement=True,
+)
+
+contacts = Table(
+    "contacts",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("first_name", String(200), nullable=False),
+    Column("last_name", String(200), nullable=False),
+    Column("email", String(254), nullable=False),
+    Column("phone", String(50), nullable=False),
+    Column("job_title", String(200), nullable=False),
+    Column(
+        "organization_id",
+        Integer,
+        ForeignKey("organizations.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    ),
+    Column("status", String(20), nullable=False, server_default="lead"),
+    *_timestamps(),
+    sqlite_autoincrement=True,
+)
+
+deals = Table(
+    "deals",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("name", String(200), nullable=False),
+    Column(
+        "organization_id",
+        Integer,
+        ForeignKey("organizations.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    ),
+    Column("contact_id", Integer, ForeignKey("contacts.id", ondelete="SET NULL"), nullable=True, index=True),
+    Column("stage", String(20), nullable=False),
+    Column("value", Integer, nullable=False),
+    Column("probability", Integer, nullable=False),
+    Column("close_date", Date, nullable=False),
+    Column("position", Float, nullable=False),
+    *_timestamps(),
+    sqlite_autoincrement=True,
+)
+
+activities = Table(
+    "activities",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("type", String(20), nullable=False),
+    Column("description", Text, nullable=False),
+    Column("occurred_at", DateTime, nullable=False),
+    Column("contact_id", Integer, ForeignKey("contacts.id", ondelete="SET NULL"), nullable=True, index=True),
+    Column("deal_id", Integer, ForeignKey("deals.id", ondelete="SET NULL"), nullable=True, index=True),
+    Column("deal_name", String(200), nullable=True),
+    Column("from_stage", String(20), nullable=True),
+    Column("to_stage", String(20), nullable=True),
+    Column("follow_up_date", Date, nullable=True),
+    Column("follow_up_done", Boolean, nullable=False, server_default="0"),
+    *_timestamps(),
+    sqlite_autoincrement=True,
+)
+
+
+def _enable_foreign_keys(dbapi_connection, _record) -> None:
+    cursor = dbapi_connection.cursor()
+    cursor.execute("PRAGMA foreign_keys=ON")
+    cursor.close()
+
+
+def make_engine(path: Path | None = None) -> Engine:
+    path = path or config.db_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    engine = create_engine(f"sqlite:///{path}")
+    event.listen(engine, "connect", _enable_foreign_keys)
+    return engine
+
+
+def migrate(engine: Engine) -> None:
+    """Bring the database up to the latest migration."""
+    from alembic import command
+    from alembic.config import Config
+
+    cfg = Config(str(Path(__file__).parent / "alembic.ini"))
+    cfg.set_main_option("script_location", str(Path(__file__).parent / "migrations"))
+    with engine.begin() as connection:
+        cfg.attributes["connection"] = connection
+        command.upgrade(cfg, "head")
+
+
+def has_data(engine: Engine) -> bool:
+    from sqlalchemy import select
+
+    with engine.connect() as conn:
+        return conn.execute(select(func.count()).select_from(organizations)).scalar_one() > 0
+
+
+def get_conn(request: Request):
+    """FastAPI dependency: one transaction per request, rolled back on error."""
+    with request.app.state.engine.begin() as conn:
+        yield conn

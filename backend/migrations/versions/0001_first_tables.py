@@ -1,0 +1,99 @@
+"""First tables: organizations, contacts, deals and activities.
+
+Revision ID: 0001
+Revises:
+Create Date: 2026-12-09
+"""
+
+import sqlalchemy as sa
+from alembic import op
+
+revision = "0001"
+down_revision = None
+branch_labels = None
+depends_on = None
+
+
+def _timestamps() -> list[sa.Column]:
+    return [
+        sa.Column("created_at", sa.DateTime(), nullable=False, server_default=sa.func.current_timestamp()),
+        sa.Column("updated_at", sa.DateTime(), nullable=False, server_default=sa.func.current_timestamp()),
+    ]
+
+
+def upgrade() -> None:
+    op.create_table(
+        "organizations",
+        sa.Column("id", sa.Integer(), primary_key=True),
+        sa.Column("name", sa.String(200, collation="NOCASE"), nullable=False, unique=True),
+        sa.Column("website", sa.String(2000), nullable=False),
+        sa.Column("industry", sa.String(100), nullable=False),
+        sa.Column("notes", sa.Text(), nullable=False),
+        *_timestamps(),
+        sqlite_autoincrement=True,
+    )
+    op.create_table(
+        "contacts",
+        sa.Column("id", sa.Integer(), primary_key=True),
+        sa.Column("first_name", sa.String(200), nullable=False),
+        sa.Column("last_name", sa.String(200), nullable=False),
+        sa.Column("email", sa.String(254), nullable=False),
+        sa.Column("phone", sa.String(50), nullable=False),
+        sa.Column("job_title", sa.String(200), nullable=False),
+        sa.Column(
+            "organization_id",
+            sa.Integer(),
+            sa.ForeignKey("organizations.id", ondelete="RESTRICT"),
+            nullable=False,
+        ),
+        sa.Column("status", sa.String(20), nullable=False, server_default="lead"),
+        *_timestamps(),
+        sqlite_autoincrement=True,
+    )
+    op.create_index("ix_contacts_organization_id", "contacts", ["organization_id"])
+    op.create_table(
+        "deals",
+        sa.Column("id", sa.Integer(), primary_key=True),
+        sa.Column("name", sa.String(200), nullable=False),
+        sa.Column(
+            "organization_id",
+            sa.Integer(),
+            sa.ForeignKey("organizations.id", ondelete="SET NULL"),
+            nullable=True,
+        ),
+        sa.Column("contact_id", sa.Integer(), sa.ForeignKey("contacts.id", ondelete="SET NULL"), nullable=True),
+        sa.Column("stage", sa.String(20), nullable=False),
+        sa.Column("value", sa.Integer(), nullable=False),
+        sa.Column("probability", sa.Integer(), nullable=False),
+        sa.Column("close_date", sa.Date(), nullable=False),
+        sa.Column("position", sa.Float(), nullable=False),
+        *_timestamps(),
+        sqlite_autoincrement=True,
+    )
+    op.create_index("ix_deals_organization_id", "deals", ["organization_id"])
+    op.create_index("ix_deals_contact_id", "deals", ["contact_id"])
+    op.create_table(
+        "activities",
+        sa.Column("id", sa.Integer(), primary_key=True),
+        sa.Column("type", sa.String(20), nullable=False),
+        sa.Column("description", sa.Text(), nullable=False),
+        sa.Column("occurred_at", sa.DateTime(), nullable=False),
+        sa.Column("contact_id", sa.Integer(), sa.ForeignKey("contacts.id", ondelete="SET NULL"), nullable=True),
+        sa.Column("deal_id", sa.Integer(), sa.ForeignKey("deals.id", ondelete="SET NULL"), nullable=True),
+        sa.Column("deal_name", sa.String(200), nullable=True),
+        sa.Column("from_stage", sa.String(20), nullable=True),
+        sa.Column("to_stage", sa.String(20), nullable=True),
+        sa.Column("follow_up_date", sa.Date(), nullable=True),
+        sa.Column("follow_up_done", sa.Boolean(), nullable=False, server_default="0"),
+        *_timestamps(),
+        sqlite_autoincrement=True,
+    )
+    op.create_index("ix_activities_contact_id", "activities", ["contact_id"])
+    op.create_index("ix_activities_deal_id", "activities", ["deal_id"])
+
+
+def downgrade() -> None:
+    op.drop_table("activities")
+    op.drop_table("deals")
+    op.drop_table("contacts")
+    op.drop_table("organizations")

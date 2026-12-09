@@ -1,0 +1,38 @@
+import os
+import subprocess
+import sys
+
+from fastapi.testclient import TestClient
+
+from backend.config import ROOT
+from backend.main import create_app
+
+
+def test_change_survives_a_restart(db_file):
+    with TestClient(create_app(db_file)) as first:
+        org = first.post("/api/organizations", json={"name": "Survivor Inc"}).json()
+        deal = first.get("/api/deals").json()[0]
+        first.post(f"/api/deals/{deal['id']}/move", json={"stage": "won"})
+    # A fresh app on the same file, as after restarting `npm run dev`.
+    with TestClient(create_app(db_file)) as second:
+        assert second.get(f"/api/organizations/{org['id']}").json()["name"] == "Survivor Inc"
+        assert second.get(f"/api/deals/{deal['id']}").json()["stage"] == "won"
+        # Not reseeded: the database already had data.
+        assert len(second.get("/api/organizations").json()) == 21
+
+
+def test_seed_command_brings_back_the_sample_data(db_file):
+    with TestClient(create_app(db_file)) as c:
+        org = c.post("/api/organizations", json={"name": "Temporary"}).json()
+        c.delete("/api/deals/1")
+    env = {**os.environ, "ACCOUNTABLE_DB": str(db_file)}
+    result = subprocess.run([sys.executable, "-m", "backend.seed"], cwd=ROOT, env=env,
+                            capture_output=True, text=True, timeout=60)
+    assert result.returncode == 0, result.stderr
+    assert "Sample data loaded" in result.stdout
+    with TestClient(create_app(db_file)) as c:
+        names = [o["name"] for o in c.get("/api/organizations").json()]
+        assert "Temporary" not in names and len(names) == 20
+        assert c.get("/api/deals/1").status_code == 200
+        assert len(c.get("/api/activities").json()) == 150
+        assert org["id"] == 21

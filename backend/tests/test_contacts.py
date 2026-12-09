@@ -1,0 +1,69 @@
+from sqlalchemy import select
+
+from backend.db import activities, deals, make_engine
+
+
+def _new(**over):
+    body = {"first_name": "Dana", "last_name": "Diaz", "email": "dana@acme.test", "phone": "+1 555 0100",
+            "job_title": "VP Operations", "organization_id": 1}
+    body.update(over)
+    return body
+
+
+def test_add_starts_as_lead_and_lists(known_client):
+    r = known_client.post("/api/contacts", json=_new())
+    assert r.status_code == 201
+    c = r.json()
+    assert c["status"] == "lead" and c["organization_name"] == "Acme Corp"
+    assert any(x["id"] == c["id"] for x in known_client.get("/api/contacts").json())
+
+
+def test_filter_by_status(known_client):
+    assert [c["first_name"] for c in known_client.get("/api/contacts?status=lead").json()] == ["Bob"]
+    assert [c["first_name"] for c in known_client.get("/api/contacts?status=customer").json()] == ["Ann"]
+    assert [c["first_name"] for c in known_client.get("/api/contacts?status=qualified").json()] == ["Cat"]
+    assert len(known_client.get("/api/contacts").json()) == 3
+    assert known_client.get("/api/contacts?status=vip").status_code == 422
+
+
+def test_edit(known_client):
+    c = known_client.get("/api/contacts/2").json()
+    r = known_client.put("/api/contacts/2", json={**c, "status": "qualified", "organization_id": 2})
+    assert r.status_code == 200
+    assert r.json()["status"] == "qualified" and r.json()["organization_name"] == "Beta Health"
+
+
+def test_required_fields(known_client):
+    for field in ("first_name", "last_name", "organization_id"):
+        body = _new()
+        body.pop(field)
+        r = known_client.post("/api/contacts", json=body)
+        assert r.status_code == 422 and field in r.json()["detail"]
+    r = known_client.post("/api/contacts", json=_new(organization_id=999))
+    assert r.status_code == 422 and "organization" in r.json()["detail"]
+    r = known_client.post("/api/contacts", json=_new(email="not-an-email"))
+    assert r.status_code == 422 and "email" in r.json()["detail"]
+    r = known_client.post("/api/contacts", json=_new(status="vip"))
+    assert r.status_code == 422 and "status" in r.json()["detail"]
+
+
+def test_read_includes_organization_deals_and_timeline(known_client):
+    c = known_client.get("/api/contacts/1").json()
+    assert c["organization_name"] == "Acme Corp"
+    assert {d["name"] for d in c["deals"]} == {"Acme new", "Acme won Dec"}
+    times = [a["occurred_at"] for a in c["timeline"]]
+    assert times == sorted(times, reverse=True) and len(times) == 3
+
+
+def test_delete_keeps_deals_and_activities(known_client, db_file):
+    impact = known_client.get("/api/contacts/1/delete-impact").json()
+    assert impact["deals"] == 2 and impact["activities"] == 3 and impact["can_delete"]
+    assert known_client.delete("/api/contacts/1").status_code == 204
+    assert known_client.get("/api/contacts/1").status_code == 404
+    engine = make_engine(db_file)
+    with engine.connect() as conn:
+        assert conn.execute(select(deals.c.contact_id).where(deals.c.id.in_([1, 4]))).scalars().all() == [None, None]
+        rows = conn.execute(select(activities.c.contact_id).where(activities.c.id.in_([1, 3, 7]))).scalars().all()
+        assert rows == [None, None, None]
+    engine.dispose()
+    assert known_client.get("/api/deals/1").json()["contact_id"] is None

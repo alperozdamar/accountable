@@ -2,11 +2,49 @@
 
 Working on the MVP, on branch `mvp`.
 
-- **Plan:** `docs/intent.md` agreed. Interview answers added: a B2B software business, stage probabilities, delete rules, required links, sample data size, a 12-month dashboard and close dates on Won or Lost.
-- **Design:** `docs/spec.md` written, with 10 concerns at the top, all agreed.
-- **Design:** three mockups in `docs/mockups/` (A Ledger, B Briefing, C Flow), each with dashboard and pipeline screenshots.
-- **Design:** chose A Ledger for the shell and dashboard, B Briefing for the pipeline. Recorded in `docs/spec.md` under "Chosen look".
-- **Build:** `docs/plan.md` written (8 phases, risks, proof). Waiting for review.
-- **Next:** review and commit the plan, then build it in a fresh session.
+- **Plan:** `docs/intent.md` agreed.
+- **Design:** `docs/spec.md` agreed. The look is A Ledger for the shell and dashboard and B Briefing for the pipeline.
+- **Build:** `docs/plan.md` is built, Phases 0 to 7. All tests pass: 216 pytest, 31 Vitest, 20 Playwright.
+- **Next:** review and commit. After that comes Week 2 (products, quotes, invoices).
 
-No application code yet.
+## Setup (once)
+
+1. **Node 24 or later.** On this Mac, `node@24` is installed by Homebrew but not linked, so plain `node` is still 23.10. Either run `brew link --overwrite node@24` (or `brew upgrade node`), or put `/opt/homebrew/opt/node@24/bin` first on your `PATH`. The scripts stop with a clear message if Node is too old.
+2. **uv**, for Python 3.12. `uv sync` runs automatically.
+3. `npm install` from the repo root.
+
+## Running it
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Starts the API on 127.0.0.1:8000 and the app on http://127.0.0.1:5173. If the database is empty, it migrates and fills it with sample data. |
+| `npm run seed` | Wipes `data/accountable.db` and puts the sample data back. **This deletes everything you entered.** |
+| `npm test` | Runs pytest, then Vitest, then Playwright (with your installed Chrome), and stops at the first failure. |
+
+- **Data** lives in `data/accountable.db`, which git ignores. Set `ACCOUNTABLE_DB` to use a different file. To start over, either run `npm run seed` or stop the app and delete the file.
+- **Ports in use:** both ports are strict. If 8000 or 5173 is taken, `npm run dev` fails with "port already in use" and doesn't pick another port. Stop whatever holds it (`lsof -i :8000`, `lsof -i :5173`) and run it again.
+- **Tests never touch your data.** Backend tests use temporary files. End-to-end tests use `data/e2e.db` on ports 8001 and 5174, and the reset route only exists when those tests turn it on.
+
+## What's done
+
+- **Phase 0, toolchain:** npm workspace, uv project, scripts in Node with no shell syntax, so they work on Windows too.
+- **Phase 1, data:** SQLAlchemy Core tables, an Alembic migration that runs on start, `AUTOINCREMENT` ids, foreign keys on, the rules in `rules.py` (late deals, usual probabilities, stage changes, card positions with renumbering, the 90-day Won/Lost window, the funnel), and the seed (20 organizations, 60 contacts, 45 deals, 150 activities).
+- **Phase 2, API:** CRUD for organizations, contacts, deals and activities, delete rules with an impact preview, deal moves, pipeline and dashboard endpoints, size and range limits, and clear `{detail}` errors.
+- **Phase 3, frontend base:** the shell, routing, TanStack Query hooks, brand tokens and fonts, toasts, the side panel and confirm dialogs.
+- **Phase 4:** searchable and sortable tables, forms with server errors shown on their fields, record pages with timelines, and delete with a preview of what goes with it.
+- **Phase 5, pipeline:** dnd-kit board with mouse and keyboard moves (arrows move a card within a column and across columns), optimistic updates, column totals, and stage-change prompts.
+- **Phase 6, dashboard:** stat tiles, the funnel, won by month, follow-ups you can tick off, and late deals.
+- **Phase 7, checks:** security pass (127.0.0.1 only, no CORS, reset route 404 without the flag, text never rendered as HTML, 4xx for bad input, path ids capped). Focus rings use outlines, focus goes back to the opener when a dialog closes, and muted text was darkened to pass AA.
+
+## By eye (criterion 8)
+
+Checked in Chrome at 1440 and 1024 px: the dashboard, pipeline (drag and keyboard), all three tables, every record page, the side panel with errors, and the delete dialog. Each was compared with the spec and mockups. The console stayed empty apart from React DevTools info messages. Fixes made along the way: the Deals table no longer overflows (truncated long names), the sidebar stays put, dates show the year only when it's far away, and intro-style activities are no longer linked to existing customers in the seed.
+
+## Open question for you
+
+- **Brand contrast:** white text on the Cerulean (3.96:1) and Raspberry (3.62:1) column headers is below WCAG AA (4.5:1). The spec asks for brand colors as given, so I left them. Darker shades, or bold text at a larger size, would fix it.
+
+## Later
+
+- Generated activity text is still somewhat generic. Fine for a demo.
+- Pages are fetched whole, which is fine at about 60 rows per table. Add paging if the data grows a lot.

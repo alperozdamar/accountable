@@ -1,0 +1,76 @@
+/* Accountable brand tokens (see .claude/skills/brand/SKILL.md). Light mode only. */
+:root {
+  /* Brand colors */
+  --sea-green: #06d6a0;
+  --marigold: #ffc145;
+  --coral: #f78c6b;
+  --cerulean: #118ab2;
+  --raspberry: #ef476f;
+  --midnight: #073b4c;
+  --sea-mist: #cdd8db;
+
+  /* Darkened versions for text and labels on light backgrounds (WCAG AA) */
+  --sea-green-ink: #037a5c;
+  --marigold-ink: #845400;
+  --coral-ink: #a3401f;
+  --cerulean-ink: #0b6a8a;
+  --raspberry-ink: #c2254e;
+
+  /* Pale fills behind darkened text */
+  --sea-green-soft: #ddf8ef;
+  --marigold-soft: #fff3d6;
+  --coral-soft: #fde8e0;
+  --cerulean-soft: #ddf0f7;
+  --raspberry-soft: #fde6ec;
+  --mist-soft: #e6edef;
+
+  /* Surfaces and ink */
+  --page: #f0f4f5;
+  --panel: #ffffff;
+  --ink: var(--midnight);
+  --muted: #4d6670;
+  --soft: #e3eaec;
+  --column: #e4ebed;
+  --hover: #f5f8f9;
+  --control-border: #b9c9ce;
+
+  /* Stage colors (concern 2): fill, text on fill, pale fill, darkened text */
+  --stage-new: var(--sea-mist);
+  --stage-new-on: var(--midnight);
+  --stage-new-soft: var(--mist-soft);
+  --stage-new-ink: var(--midnight);
+  --stage-qualified: var(--cerulean);
+  --stage-qualified-on: #ffffff;
+  --stage-qualified-soft: var(--cerulean-soft);
+  --stage-qualified-ink: var(--cerulean-ink);
+  --stage-proposal: var(--marigold);
+  --stage-proposal-on: var(--midnight);
+  --stage-proposal-soft: var(--marigold-soft);
+  --stage-proposal-ink: var(--marigold-ink);
+  --stage-negotiation: var(--coral);
+  --stage-negotiation-on: var(--midnight);
+  --stage-negotiation-soft: var(--coral-soft);
+  --stage-negotiation-ink: var(--coral-ink);
+  --stage-won: var(--sea-green);
+  --stage-won-on: var(--midnight);
+  --stage-won-soft: var(--sea-green-soft);
+  --stage-won-ink: var(--sea-green-ink);
+  --stage-lost: var(--raspberry);
+  --stage-lost-on: #ffffff;
+  --stage-lost-soft: var(--raspberry-soft);
+  --stage-lost-ink: var(--raspberry-ink);
+
+  /* Type */
+  --sans: "Instrument Sans", system-ui, sans-serif;
+  --serif: "Instrument Serif", Georgia, serif;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+
+  /* Shape */
+  --radius-sm: 8px;
+  --radius: 12px;
+  --radius-lg: 16px;
+  --shadow: 0 1px 2px rgba(7, 59, 76, 0.06), 0 1px 1px rgba(7, 59, 76, 0.03);
+  --shadow-lift: 0 16px 32px rgba(7, 59, 76, 0.2);
+  --shadow-panel: -12px 0 40px rgba(7, 59, 76, 0.16);
+  --focus: 0 0 0 3px rgba(17, 138, 178, 0.45);
+}
