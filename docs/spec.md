@@ -159,6 +159,20 @@ All under `/api`. Errors come back as `{ "detail": "message in plain English" }`
 
 The rules (R14, R19, R23, R25 to R27) live in the backend, so the board, the forms and the tests all get the same behavior.
 
+### Chosen look
+
+Three mockups were made in `docs/mockups/`: A Ledger, B Briefing and C Flow, each with a dashboard and a pipeline, all on the same sample data. The MVP follows **A Ledger for the shell and the dashboard, and B Briefing for the pipeline's columns and cards** (`a-ledger-dashboard.png` and `b-briefing-pipeline.png`).
+
+Why:
+
+- **A's dashboard is the quickest to scan every day.** An even grid, the four figures first, then the charts, the funnel and the to-do lists, with nothing to learn. B's summary sentence and C's pipeline strip looked good, but they put one view of the figures ahead of the others.
+- **A's white sidebar** keeps all five sections in view and names them in full, which C's narrow rail could not ("Orgs").
+- **B's pipeline makes the stages easiest to tell apart while dragging.** Column headers filled with the stage color, the value first and largest on each card, and a probability bar that fills as the deal moves on, make the board readable at a glance.
+
+Not taken: B's Midnight band and summary sentence, C's icon rail, pipeline strip and follow-up timeline. They can come back later as dashboard options.
+
+The screens below describe the chosen look. Where a screenshot and this text disagree, this text wins.
+
 ### Screens
 
 **Shell.** A white sidebar on the `#F0F4F5` page: the Accountable name in Instrument Sans with a short Instrument Serif tagline, "Sales, kept honest", then the five sections with Lucide icons. The current section has a soft Sea Green background and a darkened Sea Green label. Each page opens with a heading and its main action on the right, as a Sea Green button with Midnight text.
@@ -173,7 +187,13 @@ The rules (R14, R19, R23, R25 to R27) live in the backend, so the board, the for
 
 **Record pages.** Details in a panel on the left (about a third of the width) and the linked records and timeline on the right. Timeline entries show an icon for the type, the description, when it happened in plain words ("Yesterday, 14:20"), and any follow-up with its due date. Stage changes are shown smaller, in Midnight at reduced weight, with the two stage labels.
 
-**Pipeline.** Six columns side by side across the full width, each with a header carrying a 4 px stage-colored dot and label, the count, and the column's total value and expected revenue in JetBrains Mono. The board's totals sit above the columns. Cards are white with a 12 px radius and lift with a shadow while dragged. A late card shows a Raspberry "Late" label and Raspberry close date. The columns scroll on their own when long.
+**Pipeline** (from mockup B, inside A's shell). The page heading sits on the left, and the board's totals on the right: open pipeline, expected revenue and the number of late deals, in JetBrains Mono. Below them are six columns side by side across the full width, on a pale grey-blue column background with a 16 px radius.
+- **Column headers** are filled with the stage color. They show the stage name, the count, the total value, and the expected revenue, or "Last 90 days" for Won and Lost. Text is Midnight on Sea Mist, Marigold, Coral and Sea Green, and white on Cerulean and Raspberry, as the brand gives.
+- **Cards** are white with a 12 px radius. Each shows the value first and largest in JetBrains Mono, then the deal's name and organization, then a thin probability bar in the stage color, then the probability and the close date. Won and Lost cards show "Closed" and the date, with no bar.
+- **A late card** has a pale Raspberry ring and reads "Late, Nov 20" in darkened Raspberry.
+- **While dragged,** a card lifts with a shadow and a slight tilt.
+- **Each open column** ends with a dashed "Add deal" button. Won and Lost end with "10 older. See in Deals".
+- **Long columns** scroll on their own.
 
 **Dashboard.**
 1. The four summary tiles across the top, with the main figure large in JetBrains Mono.
