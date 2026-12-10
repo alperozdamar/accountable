@@ -33,7 +33,7 @@ test("winning a deal on the board raises Won this month", async ({ page }) => {
   const before = moneyNumber(await page.getByTestId("tile-won").locator(".big").textContent());
 
   await page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "Pipeline", exact: true }).click();
-  // Deal 20, Quarry Lane — Quality dashboards, $33,000 in Negotiation: move it to Won by keyboard.
+  // Deal 20, Quality dashboards, $33,000 in Negotiation: move it to Won by keyboard.
   await keyboardMove(page, 20, ["ArrowRight"], "won");
   await expect(page.locator('[data-stage="won"]').getByTestId("card-20")).toBeVisible();
   await expect.poll(async () => (await apiGet<{ stage: string }>("/deals/20")).stage).toBe("won");

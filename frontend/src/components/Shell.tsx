@@ -1,4 +1,4 @@
-import { Building2, Columns3, DollarSign, LayoutDashboard, Users } from "lucide-react";
+import { Building2, DollarSign, Kanban, LayoutDashboard, Users } from "lucide-react";
 import { NavLink, Outlet } from "react-router";
 
 const SECTIONS = [
@@ -6,7 +6,7 @@ const SECTIONS = [
   { to: "/organizations", label: "Organizations", icon: Building2, end: false },
   { to: "/contacts", label: "Contacts", icon: Users, end: false },
   { to: "/deals", label: "Deals", icon: DollarSign, end: false },
-  { to: "/pipeline", label: "Pipeline", icon: Columns3, end: false },
+  { to: "/pipeline", label: "Pipeline", icon: Kanban, end: false },
 ];
 
 export function Shell() {

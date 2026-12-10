@@ -4,7 +4,7 @@ Working on the MVP, on branch `mvp`.
 
 - **Plan:** `docs/intent.md` agreed.
 - **Design:** `docs/spec.md` agreed. The look is A Ledger for the shell and dashboard and B Briefing for the pipeline.
-- **Build:** `docs/plan.md` is built, Phases 0 to 7. All tests pass: 216 pytest, 31 Vitest, 20 Playwright.
+- **Build:** `docs/plan.md` is built, Phases 0 to 7. All tests pass: 217 pytest, 31 Vitest, 20 Playwright.
 - **Next:** review and commit. After that comes Week 2 (products, quotes, invoices).
 
 ## Setup (once)
@@ -39,6 +39,17 @@ Working on the MVP, on branch `mvp`.
 ## By eye (criterion 8)
 
 Checked in Chrome at 1440 and 1024 px: the dashboard, pipeline (drag and keyboard), all three tables, every record page, the side panel with errors, and the delete dialog. Each was compared with the spec and mockups. The console stayed empty apart from React DevTools info messages. Fixes made along the way: the Deals table no longer overflows (truncated long names), the sidebar stays put, dates show the year only when it's far away, and intro-style activities are no longer linked to existing customers in the seed.
+
+## Look check against the mockups
+
+The dashboard was compared with `a-ledger-dashboard.png` and the pipeline with `b-briefing-pipeline.png`, at 1440 px. What changed:
+
+- Deal names no longer start with the organization ("Meridian — Campus analytics pilot" is now "Campus analytics pilot"), because each card and list already shows the organization below the name.
+- Dashboard follow-ups and recent activity name the company too ("Rachel Kim, Arcadia Software, Data platform migration"), as the mockup does. The API now returns `organization_id` and `organization_name` on activities: from the deal if there is one, else from the contact.
+- Long pipeline columns end in a rounded strip and no longer cut straight off at the bottom of the window.
+- The Pipeline icon in the sidebar is the kanban icon, as in the mockup.
+
+Kept as they are, because the spec's text wins over the screenshots: the dashboard lists every open follow-up (R44) and 10 recent activities (R43), where the mockup shows 6 of each, and the pipeline totals sit to the right of the heading in A's shell, not in B's dark band.
 
 ## Open question for you
 

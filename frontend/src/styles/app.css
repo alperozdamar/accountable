@@ -1242,6 +1242,8 @@ table.data a.cell-link:hover {
   display: flex;
   flex-direction: column;
   max-height: calc(100vh - 150px);
+  /* Kept outside the scroll area, so a long column still ends in a rounded edge. */
+  padding-bottom: 10px;
 }
 
 .col.over {
@@ -1276,7 +1278,7 @@ table.data a.cell-link:hover {
 }
 
 .cards {
-  padding: 10px;
+  padding: 10px 10px 0;
   overflow-y: auto;
   min-height: 72px;
   flex: 1;

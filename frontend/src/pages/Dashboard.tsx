@@ -75,7 +75,7 @@ function FollowUp({ activity, onDone }: { activity: Activity; onDone: () => Prom
       <div>
         <div className="t">{activity.description}</div>
         <div className="m">
-          <ActivityLinks activity={activity} />
+          <ActivityLinks activity={activity} showOrganization />
         </div>
       </div>
       <FollowUpBadge activity={activity} />
@@ -270,7 +270,7 @@ export function Dashboard() {
                       )}
                     </div>
                     <div className="m">
-                      <ActivityLinks activity={a} />
+                      <ActivityLinks activity={a} showOrganization />
                     </div>
                   </div>
                   <span className="when">{when(a.occurred_at)}</span>

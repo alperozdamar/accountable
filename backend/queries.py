@@ -123,14 +123,19 @@ def deal_row(conn: Connection, deal_id: int) -> dict:
 
 def activity_rows(conn: Connection, *where, limit: int | None = None, order_by=None) -> list[dict]:
     current_deal = deals.alias("current_deal")
+    # The organization comes from the deal, else from the contact.
+    org_id = func.coalesce(current_deal.c.organization_id, contacts.c.organization_id)
     stmt = (
         select(
             activities,
             _contact_name(),
             func.coalesce(current_deal.c.name, activities.c.deal_name).label("deal_label"),
+            organizations.c.id.label("organization_id"),
+            organizations.c.name.label("organization_name"),
         )
         .outerjoin(contacts, contacts.c.id == activities.c.contact_id)
         .outerjoin(current_deal, current_deal.c.id == activities.c.deal_id)
+        .outerjoin(organizations, organizations.c.id == org_id)
         .where(and_(true(), *where))
         .order_by(*(order_by or [activities.c.occurred_at.desc(), activities.c.id.desc()]))
     )

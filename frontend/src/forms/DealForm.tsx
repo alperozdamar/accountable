@@ -102,7 +102,7 @@ export function DealForm({ deal, defaults, organizations, contacts, onSave, onCa
   return (
     <PanelForm onSubmit={onSubmit} onCancel={onCancel} saving={saving} saveLabel={deal ? "Save" : "Add deal"} error={formError}>
       <Field label="Name" error={errors.name?.message}>
-        <input type="text" placeholder="Company — what they’re buying" {...register("name")} />
+        <input type="text" placeholder="What they’re buying, such as 40 seats" {...register("name")} />
       </Field>
       <Field label="Organization" optional error={errors.organization_id?.message}>
         <select {...register("organization_id")}>

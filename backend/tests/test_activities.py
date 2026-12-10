@@ -68,3 +68,18 @@ def test_timelines_newest_first(known_client):
     assert times == sorted(times, reverse=True)
     times = [a["occurred_at"] for a in known_client.get("/api/activities").json()]
     assert times == sorted(times, reverse=True)
+
+
+def test_organization_comes_from_deal_then_contact(known_client):
+    def log(**links):
+        return known_client.post("/api/activities", json={"type": "note", "description": "x", **links}).json()
+
+    on_contact = log(contact_id=3)  # Cat Cole at Beta Health
+    assert (on_contact["organization_id"], on_contact["organization_name"]) == (2, "Beta Health")
+    on_deal = log(deal_id=2)  # Acme proposal, no contact
+    assert on_deal["organization_name"] == "Acme Corp"
+    both = log(deal_id=1, contact_id=3)  # an Acme deal, with someone from Beta Health
+    assert both["organization_name"] == "Acme Corp"
+    # Shown in the dashboard's lists too.
+    recent = known_client.get("/api/dashboard").json()["recent_activity"][0]
+    assert recent["organization_name"] == "Acme Corp"

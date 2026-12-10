@@ -19,7 +19,7 @@ test("dragging a card to another column changes its stage and probability, total
     await route.continue();
   });
 
-  // Deal 1: Meridian — Campus analytics pilot, $18,000 in New.
+  // Deal 1: Campus analytics pilot, $18,000 in New.
   await drag(page, page.getByTestId("card-1"), page.locator('[data-stage="qualified"] .cards'), "bottom");
   await expect(page.locator('[data-stage="qualified"]').getByTestId("card-1")).toBeVisible();
   await expect(page.getByTestId("count-new")).toHaveText("4");
@@ -66,7 +66,7 @@ test("a card dropped higher or lower in its own column stays there after a reloa
 
 test("moving a card from the keyboard", async ({ page }) => {
   await page.goto("/pipeline");
-  // Deal 6: Kestrel — Shop floor reporting, Qualified.
+  // Deal 6: Shop floor reporting, Qualified.
   await keyboardMove(page, 6, ["ArrowRight"], "proposal");
   await expect.poll(async () => (await apiGet<{ stage: string }>("/deals/6")).stage).toBe("proposal");
   expect((await apiGet<{ probability: number }>("/deals/6")).probability).toBe(50);
@@ -92,14 +92,14 @@ test("adding a deal in a column starts it at that stage, at the top", async ({ p
   const panel = page.getByRole("dialog", { name: "Add deal" });
   await expect(panel.getByLabel("Stage")).toHaveValue("proposal");
   await expect(panel.getByLabel("Probability of close (%)")).toHaveValue("50");
-  await panel.getByLabel("Name").fill("Lumen — Store staffing analytics");
+  await panel.getByLabel("Name").fill("Store staffing analytics");
   await panel.getByLabel("Organization (optional)").selectOption("Lumen Retail Group");
   await panel.getByLabel("Value in US dollars").fill("61000");
   await panel.getByLabel("Expected close date").fill(isoDay(50));
   await panel.getByRole("button", { name: "Add deal" }).click();
   await expect(panel).toBeHidden();
   const first = page.locator('[data-stage="proposal"] .cards .card').first();
-  await expect(first).toContainText("Lumen — Store staffing analytics");
+  await expect(first).toContainText("Store staffing analytics");
   await expect(first).toContainText("$61,000");
   await expect(page.getByTestId("count-proposal")).toHaveText("6");
 });
@@ -119,5 +119,5 @@ test("late cards are marked, and Won and Lost link to older deals", async ({ pag
 test("clicking a card opens the deal", async ({ page }) => {
   await page.goto("/pipeline");
   await page.getByTestId("card-11").click();
-  await expect(page.getByRole("heading", { name: "Northwind — 200-seat Analytics renewal", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "200-seat Analytics renewal", level: 1 })).toBeVisible();
 });

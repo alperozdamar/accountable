@@ -156,7 +156,7 @@ test("deals: add, search, sort, edit, delete, late deals marked", async ({ page 
 
   await page.getByRole("button", { name: "Add deal" }).click();
   const panel = page.getByRole("dialog", { name: "Add deal" });
-  await panel.getByLabel("Name").fill("Arcadia — Premium support plan");
+  await panel.getByLabel("Name").fill("Premium support plan");
   await panel.getByLabel("Organization (optional)").selectOption("Arcadia Software");
   await panel.getByLabel("Main contact (optional)").selectOption("Ben Archer");
   await panel.getByLabel("Value in US dollars").fill("15000");
@@ -176,11 +176,11 @@ test("deals: add, search, sort, edit, delete, late deals marked", async ({ page 
   await search.fill("");
 
   await page.getByRole("button", { name: "Value" }).click();
-  await expect.poll(async () => (await firstColumn(page, "Deals"))[0]).toBe("Vantage — Spa booking integration");
+  await expect.poll(async () => (await firstColumn(page, "Deals"))[0]).toBe("Spa booking integration");
   await page.getByRole("button", { name: "Value" }).click();
-  await expect.poll(async () => (await firstColumn(page, "Deals"))[0]).toBe("Brightline — Enterprise license, 3 years");
+  await expect.poll(async () => (await firstColumn(page, "Deals"))[0]).toBe("Enterprise license, 3 years");
 
-  await page.getByRole("button", { name: "Edit Arcadia — Premium support plan" }).click();
+  await page.getByRole("button", { name: "Edit Premium support plan" }).click();
   const edit = page.getByRole("dialog", { name: "Edit deal" });
   await edit.getByLabel("Value in US dollars").fill("18000");
   await edit.getByRole("button", { name: "Save" }).click();
@@ -189,8 +189,8 @@ test("deals: add, search, sort, edit, delete, late deals marked", async ({ page 
   await page.getByRole("searchbox", { name: "Search deals" }).fill("premium support");
   await expect(table.locator("tbody tr").first()).toContainText("$18,000");
 
-  await page.getByRole("button", { name: "Delete Arcadia — Premium support plan" }).click();
-  const confirm = page.getByRole("alertdialog", { name: "Delete deal Arcadia — Premium support plan?" });
+  await page.getByRole("button", { name: "Delete Premium support plan" }).click();
+  const confirm = page.getByRole("alertdialog", { name: "Delete deal Premium support plan?" });
   await expect(confirm).toContainText("0 activities will be kept, with no deal.");
   await confirm.getByRole("button", { name: "Delete deal" }).click();
   await page.reload();
@@ -204,16 +204,16 @@ test("each record's page shows the records it's linked to", async ({ page }) => 
   const contacts = page.getByRole("table", { name: "Contacts" });
   await expect(contacts.locator("tbody tr")).toHaveCount(3);
   const deals = page.getByRole("table", { name: "Deals" });
-  await expect(deals).toContainText("Northwind — 200-seat Analytics renewal");
+  await expect(deals).toContainText("200-seat Analytics renewal");
 
   await contacts.getByRole("link", { name: "Maya Okafor" }).click();
   await expect(page.getByRole("heading", { name: "Maya Okafor", level: 1 })).toBeVisible();
   await expect(page.locator(".details").getByRole("link", { name: "Northwind Logistics" })).toBeVisible();
-  await expect(page.getByRole("list", { name: "Deals" })).toContainText("Northwind — 200-seat Analytics renewal");
+  await expect(page.getByRole("list", { name: "Deals" })).toContainText("200-seat Analytics renewal");
   await expect(page.getByRole("list", { name: "Timeline" })).toBeVisible();
 
-  await page.getByRole("list", { name: "Deals" }).getByRole("link", { name: "Northwind — 200-seat Analytics renewal" }).click();
-  await expect(page.getByRole("heading", { name: "Northwind — 200-seat Analytics renewal", level: 1 })).toBeVisible();
+  await page.getByRole("list", { name: "Deals" }).getByRole("link", { name: "200-seat Analytics renewal" }).click();
+  await expect(page.getByRole("heading", { name: "200-seat Analytics renewal", level: 1 })).toBeVisible();
   await expect(page.locator(".details").getByRole("link", { name: "Northwind Logistics" })).toBeVisible();
   await expect(page.locator(".details").getByRole("link", { name: "Maya Okafor" })).toBeVisible();
 });

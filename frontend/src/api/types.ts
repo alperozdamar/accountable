@@ -69,6 +69,8 @@ export interface Activity {
   deal_id: number | null;
   deal_name: string | null;
   deal_deleted: boolean;
+  organization_id: number | null;
+  organization_name: string | null;
   from_stage: Stage | null;
   to_stage: Stage | null;
   follow_up_date: string | null;

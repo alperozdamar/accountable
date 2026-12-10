@@ -57,7 +57,7 @@ test("an activity logged on a deal shows in its timeline and its main contact's,
   await page.locator(".details").getByRole("link", { name: "Maya Okafor" }).click();
   await expect(page.getByRole("heading", { name: "Maya Okafor", level: 1 })).toBeVisible();
   await expect(timeline.locator("li").first()).toContainText("Sent the renewal quote with the forecasting add-on");
-  await expect(timeline.locator("li").first()).toContainText("Northwind — 200-seat Analytics renewal");
+  await expect(timeline.locator("li").first()).toContainText("200-seat Analytics renewal");
 
   const times = await timeline.locator(".when").allTextContents();
   expect(times[0]).toMatch(/^Today/);

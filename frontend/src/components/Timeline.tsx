@@ -28,12 +28,28 @@ export function FollowUpBadge({ activity }: { activity: Activity }) {
 }
 
 /** Where an activity belongs: its contact and deal, as links. */
-export function ActivityLinks({ activity, hide }: { activity: Activity; hide?: "contact" | "deal" }) {
+export function ActivityLinks({
+  activity,
+  hide,
+  showOrganization = false,
+}: {
+  activity: Activity;
+  hide?: "contact" | "deal";
+  /** On the dashboard, where nothing else says which company it's about. */
+  showOrganization?: boolean;
+}) {
   const parts = [];
   if (hide !== "contact" && activity.contact_id && activity.contact_name) {
     parts.push(
       <Link key="c" to={`/contacts/${activity.contact_id}`}>
         {activity.contact_name}
+      </Link>,
+    );
+  }
+  if (showOrganization && activity.organization_id && activity.organization_name) {
+    parts.push(
+      <Link key="o" to={`/organizations/${activity.organization_id}`}>
+        {activity.organization_name}
       </Link>,
     );
   }
