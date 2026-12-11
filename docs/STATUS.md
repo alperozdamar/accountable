@@ -4,7 +4,7 @@ Working on the MVP, on branch `mvp`.
 
 - **Plan:** `docs/intent.md` agreed.
 - **Design:** `docs/spec.md` agreed. The look is A Ledger for the shell and dashboard and B Briefing for the pipeline.
-- **Build:** `docs/plan.md` is built, Phases 0 to 7. All tests pass: 217 pytest, 31 Vitest, 20 Playwright.
+- **Build:** `docs/plan.md` is built, Phases 0 to 7. All tests pass: 224 pytest, 31 Vitest, 21 Playwright.
 - **Next:** review and commit. After that comes Week 2 (products, quotes, invoices).
 
 ## Setup (once)
@@ -32,8 +32,8 @@ Working on the MVP, on branch `mvp`.
 - **Phase 2, API:** CRUD for organizations, contacts, deals and activities, delete rules with an impact preview, deal moves, pipeline and dashboard endpoints, size and range limits, and clear `{detail}` errors.
 - **Phase 3, frontend base:** the shell, routing, TanStack Query hooks, brand tokens and fonts, toasts, the side panel and confirm dialogs.
 - **Phase 4:** searchable and sortable tables, forms with server errors shown on their fields, record pages with timelines, and delete with a preview of what goes with it.
-- **Phase 5, pipeline:** dnd-kit board with mouse and keyboard moves (arrows move a card within a column and across columns), optimistic updates, column totals, and stage-change prompts.
-- **Phase 6, dashboard:** stat tiles, the funnel, won by month, follow-ups you can tick off, and late deals.
+- **Phase 5, pipeline:** dnd-kit board with mouse and keyboard moves (arrows move a card within a column and across columns), optimistic updates with rollback, and column totals.
+- **Phase 6, dashboard:** stat tiles, revenue and deals won by month, the funnel, open pipeline by stage, follow-ups you can tick off, and recent activity. Late deals are marked on the pipeline and in the Deals table.
 - **Phase 7, checks:** security pass (127.0.0.1 only, no CORS, reset route 404 without the flag, text never rendered as HTML, 4xx for bad input, path ids capped). Focus rings use outlines, focus goes back to the opener when a dialog closes, and muted text was darkened to pass AA.
 
 ## By eye (criterion 8)
@@ -50,6 +50,18 @@ The dashboard was compared with `a-ledger-dashboard.png` and the pipeline with `
 - The Pipeline icon in the sidebar is the kanban icon, as in the mockup.
 
 Kept as they are, because the spec's text wins over the screenshots: the dashboard lists every open follow-up (R44) and 10 recent activities (R43), where the mockup shows 6 of each, and the pipeline totals sit to the right of the heading in A's shell, not in B's dark band.
+
+## Review (Deploy stage)
+
+`docs/REVIEW.md` review of `mvp` against `main`: separate passes for backend bugs, frontend bugs, security, and spec and plan. Five Important findings, all fixed, each with a test:
+
+1. **A restart could wipe data.** The app reseeded, which empties every table, whenever there were no organizations, even with deals left. It now seeds only when every table is empty.
+2. **DNS rebinding.** The API answered requests addressed to any hostname, so a website could point its name at 127.0.0.1 and read or change data. It now answers only `127.0.0.1` and `localhost` (anything else gets a 400).
+3. **The contact form hid the contact's organization** when opened before the organization list had loaded, while still saving it. The form now waits for the list.
+4. **Moving a contact to another organization locked their deals** at the old one ("That contact doesn't work at the chosen organization" on every save). Those deals now lose them as main contact and stay editable.
+5. **Some duplicate organization names gave a 500.** Names are now compared with full Unicode case folding, and a clash caught by the database is a 409 too.
+
+Nits left for later: a probability typed before changing the stage is overwritten (R25); a deal added straight into Won with a future close date is left out of the dashboard; a deleted deal's name shows twice in recent activity; a huge id in an activity filter gives a 500.
 
 ## Open question for you
 

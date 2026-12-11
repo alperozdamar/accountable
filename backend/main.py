@@ -9,6 +9,7 @@ from fastapi import APIRouter, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from . import config
 from .db import has_data, make_engine, migrate
@@ -16,6 +17,11 @@ from .db import has_data, make_engine, migrate
 # Anything bigger than this is refused before it is read. The largest real request, a deal
 # or organization with 10,000 characters of notes, is far below it.
 MAX_BODY_BYTES = 64 * 1024
+
+# The API only answers requests addressed to this computer. Without this, a website could
+# point its own hostname at 127.0.0.1 (DNS rebinding) and read or change data as if it were
+# the app. The Vite proxy forwards the browser's Host, which is one of these too.
+ALLOWED_HOSTS = ["127.0.0.1", "localhost"]
 
 
 def _plain_field(loc: tuple) -> str:
@@ -65,6 +71,9 @@ def create_app(db_file: Path | None = None, seed_if_empty: bool = True) -> FastA
             if len(body) > MAX_BODY_BYTES:
                 return JSONResponse({"detail": "The request is too large."}, status_code=413)
         return await call_next(request)
+
+    # Added last, so it runs first: a request for another host gets a 400 and nothing else.
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=list(ALLOWED_HOSTS))
 
     @app.exception_handler(RequestValidationError)
     async def on_validation_error(_request: Request, exc: RequestValidationError):

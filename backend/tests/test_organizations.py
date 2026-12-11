@@ -90,3 +90,26 @@ def test_unknown_id_404(client):
         r = getattr(client, method)(path)
         assert r.status_code == 404 and r.json()["detail"]
     assert client.put("/api/organizations/99", json={"name": "X"}).status_code == 404
+
+
+def test_duplicate_names_are_refused_with_any_letters(client):
+    assert client.post("/api/organizations", json={"name": "ÜNITED Ärzte"}).status_code == 201
+    for name in ("Ünited ärzte", "ünited ÄRZTE", "united ärzte".replace("u", "Ü", 1)):
+        r = client.post("/api/organizations", json={"name": name})
+        assert r.status_code == 409, name
+        assert r.json()["detail"] == f"An organization named {name} already exists."
+    other = client.post("/api/organizations", json={"name": "Zeta"}).json()
+    r = client.put(f"/api/organizations/{other['id']}", json={"name": "ünited ärzte"})
+    assert r.status_code == 409
+
+
+def test_a_duplicate_that_slips_past_the_check_is_still_a_409(client, monkeypatch):
+    # As when two saves of the same name arrive at once: the unique index decides.
+    from backend.routers import organizations as router
+
+    client.post("/api/organizations", json={"name": "Acme"})
+    monkeypatch.setattr(router, "_check_unique", lambda *a, **k: None)
+    r = client.post("/api/organizations", json={"name": "ACME"})
+    assert r.status_code == 409
+    assert r.json()["detail"] == "An organization named ACME already exists."
+    assert len(client.get("/api/organizations").json()) == 1

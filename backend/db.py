@@ -137,10 +137,15 @@ def migrate(engine: Engine) -> None:
 
 
 def has_data(engine: Engine) -> bool:
+    """True if any table has a row. Seeding wipes every table, so it must only run on a truly
+    empty database: deals and activities can exist with no organization."""
     from sqlalchemy import select
 
     with engine.connect() as conn:
-        return conn.execute(select(func.count()).select_from(organizations)).scalar_one() > 0
+        return any(
+            conn.execute(select(t.c.id).limit(1)).first() is not None
+            for t in (organizations, contacts, deals, activities)
+        )
 
 
 def get_conn(request: Request):

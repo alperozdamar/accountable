@@ -81,3 +81,23 @@ def test_text_is_stored_as_given_not_interpreted(known_client):
     script = '<script>alert("x")</script>'
     org = known_client.post("/api/organizations", json={"name": script, "notes": "<b>bold</b>"}).json()
     assert known_client.get(f"/api/organizations/{org['id']}").json()["name"] == script
+
+
+def test_only_requests_for_this_computer_are_answered(known_client):
+    # DNS rebinding: a website points its own name at 127.0.0.1, so its requests carry its name.
+    for host in ("attacker.example", "attacker.example:8000", "127.0.0.1.attacker.example"):
+        r = known_client.get("/api/contacts", headers={"Host": host})
+        assert r.status_code == 400, host
+        assert "Ann" not in r.text
+        r = known_client.post("/api/organizations", json={"name": "Rebound"}, headers={"Host": host})
+        assert r.status_code == 400, host
+    for host in ("127.0.0.1:8000", "localhost:5173", "127.0.0.1"):
+        assert known_client.get("/api/contacts", headers={"Host": host}).status_code == 200, host
+    assert "Rebound" not in [o["name"] for o in known_client.get("/api/organizations").json()]
+
+
+def test_allowed_hosts_are_only_this_computer():
+    from backend import main
+
+    # The tests add "testserver" for TestClient; the real list is fixed in main.py.
+    assert set(main.ALLOWED_HOSTS) - {"testserver"} == {"127.0.0.1", "localhost"}

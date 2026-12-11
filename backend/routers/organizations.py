@@ -2,6 +2,7 @@
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy import Connection, delete, func, insert, select, update
+from sqlalchemy.exc import IntegrityError
 
 from .. import config
 from ..db import contacts, deals, get_conn, organizations
@@ -11,12 +12,25 @@ from ..schemas import OrganizationIn, PathId
 router = APIRouter(prefix="/organizations", tags=["organizations"])
 
 
+def _duplicate(name: str) -> HTTPException:
+    return HTTPException(409, f"An organization named {name} already exists.")
+
+
 def _check_unique(conn: Connection, name: str, own_id: int | None = None) -> None:
-    stmt = select(organizations.c.id).where(func.lower(organizations.c.name) == name.lower())
-    if own_id is not None:
-        stmt = stmt.where(organizations.c.id != own_id)
-    if conn.execute(stmt).first():
-        raise HTTPException(409, f"An organization named {name} already exists.")
+    # Compared in Python with casefold(), which handles every letter (Ü and ü too). SQLite's
+    # lower() and NOCASE only fold A to Z. The list is small, so reading the names is cheap.
+    wanted = name.casefold()
+    for other_id, other in conn.execute(select(organizations.c.id, organizations.c.name)):
+        if other_id != own_id and other.casefold() == wanted:
+            raise _duplicate(name)
+
+
+def _save(conn: Connection, stmt, name: str):
+    # The unique index is the last word, for example when two saves arrive at once.
+    try:
+        return conn.execute(stmt)
+    except IntegrityError:
+        raise _duplicate(name) from None
 
 
 def _counts(conn: Connection, organization_id: int) -> tuple[int, int]:
@@ -42,8 +56,8 @@ def list_organizations(conn: Connection = Depends(get_conn)) -> list[dict]:
 def add_organization(body: OrganizationIn, conn: Connection = Depends(get_conn)) -> dict:
     _check_unique(conn, body.name)
     stamp = config.now()
-    new_id = conn.execute(
-        insert(organizations).values(**body.model_dump(), created_at=stamp, updated_at=stamp)
+    new_id = _save(
+        conn, insert(organizations).values(**body.model_dump(), created_at=stamp, updated_at=stamp), body.name
     ).inserted_primary_key[0]
     return organization_rows(conn, new_id)[0]
 
@@ -61,10 +75,12 @@ def read_organization(organization_id: PathId, conn: Connection = Depends(get_co
 def edit_organization(organization_id: PathId, body: OrganizationIn, conn: Connection = Depends(get_conn)) -> dict:
     require(conn, organizations, organization_id, "organization")
     _check_unique(conn, body.name, organization_id)
-    conn.execute(
+    _save(
+        conn,
         update(organizations)
         .where(organizations.c.id == organization_id)
-        .values(**body.model_dump(), updated_at=config.now())
+        .values(**body.model_dump(), updated_at=config.now()),
+        body.name,
     )
     return organization_rows(conn, organization_id)[0]
 

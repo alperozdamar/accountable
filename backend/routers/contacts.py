@@ -53,8 +53,19 @@ def read_contact(contact_id: PathId, conn: Connection = Depends(get_conn)) -> di
 def edit_contact(contact_id: PathId, body: ContactIn, conn: Connection = Depends(get_conn)) -> dict:
     require(conn, contacts, contact_id, "contact")
     _check_organization(conn, body.organization_id)
+    stamp = config.now()
+    conn.execute(update(contacts).where(contacts.c.id == contact_id).values(**body.model_dump(), updated_at=stamp))
+    # A deal's main contact must work at the deal's organization. When someone moves (R14 asks
+    # for this before deleting an organization), their deals there lose them as main contact,
+    # so those deals stay editable. The deals and their history are kept.
     conn.execute(
-        update(contacts).where(contacts.c.id == contact_id).values(**body.model_dump(), updated_at=config.now())
+        update(deals)
+        .where(
+            deals.c.contact_id == contact_id,
+            deals.c.organization_id.is_not(None),
+            deals.c.organization_id != body.organization_id,
+        )
+        .values(contact_id=None, updated_at=stamp)
     )
     return _row(conn, contact_id)
 

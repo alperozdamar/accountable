@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { useOrganizations, useSaveContact } from "../api/hooks";
-import type { Contact } from "../api/types";
+import type { Contact, Organization } from "../api/types";
 import { PanelForm, SidePanel } from "../components/SidePanel";
 import { CONTACT_STATUSES, STATUS_LABELS } from "../lib/stages";
 import { Field } from "./Field";
@@ -35,13 +35,26 @@ interface Props {
 export function ContactFormPanel({ open, contact, organizationId, onClose, onSaved }: Props) {
   return (
     <SidePanel open={open} title={contact ? "Edit contact" : "Add contact"} onClose={onClose}>
-      <ContactForm contact={contact} organizationId={organizationId} onClose={onClose} onSaved={onSaved} />
+      <ContactFormLoader contact={contact} organizationId={organizationId} onClose={onClose} onSaved={onSaved} />
     </SidePanel>
   );
 }
 
-function ContactForm({ contact, organizationId, onClose, onSaved }: Omit<Props, "open">) {
+// The organization list must be there before the form is drawn: a <select> only shows its
+// starting value if that option already exists when the form registers it.
+function ContactFormLoader(props: Omit<Props, "open">) {
   const organizations = useOrganizations();
+  if (!organizations.data) return <div className="body loading">Loading</div>;
+  return <ContactForm {...props} organizations={organizations.data} />;
+}
+
+function ContactForm({
+  contact,
+  organizationId,
+  organizations,
+  onClose,
+  onSaved,
+}: Omit<Props, "open"> & { organizations: Organization[] }) {
   const save = useSaveContact();
   const [formError, setFormError] = useState<string | null>(null);
   const { register, handleSubmit, setError, formState } = useForm<Values>({
@@ -85,7 +98,7 @@ function ContactForm({ contact, organizationId, onClose, onSaved }: Omit<Props, 
       <Field label="Organization" error={errors.organization_id?.message}>
         <select {...register("organization_id")}>
           <option value="">Choose an organization</option>
-          {(organizations.data ?? []).map((o) => (
+          {organizations.map((o) => (
             <option key={o.id} value={o.id}>
               {o.name}
             </option>

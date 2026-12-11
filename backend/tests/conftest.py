@@ -22,6 +22,14 @@ def fixed_today():
     config.fix_today(None)
 
 
+@pytest.fixture(autouse=True)
+def test_client_host(monkeypatch):
+    """TestClient sends Host: testserver. Allow it in tests only; the real list stays the same."""
+    from backend import main
+
+    monkeypatch.setattr(main, "ALLOWED_HOSTS", [*main.ALLOWED_HOSTS, "testserver"])
+
+
 @pytest.fixture
 def db_file(tmp_path, monkeypatch):
     path = tmp_path / "test.db"

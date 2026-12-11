@@ -67,3 +67,29 @@ def test_delete_keeps_deals_and_activities(known_client, db_file):
         assert rows == [None, None, None]
     engine.dispose()
     assert known_client.get("/api/deals/1").json()["contact_id"] is None
+
+
+def test_moving_a_contact_keeps_their_old_deals_editable(known_client):
+    # Ann (contact 1) works at Acme and is the main contact on Acme's deals 1 and 4.
+    ann = known_client.get("/api/contacts/1").json()
+    body = {k: ann[k] for k in ("first_name", "last_name", "email", "phone", "job_title", "status")}
+    r = known_client.put("/api/contacts/1", json={**body, "organization_id": 2})
+    assert r.status_code == 200
+    for deal_id in (1, 4):
+        deal = known_client.get(f"/api/deals/{deal_id}").json()
+        assert deal["contact_id"] is None and deal["organization_id"] == 1
+    # Editing such a deal works again.
+    deal = known_client.get("/api/deals/1").json()
+    edit = {k: deal[k] for k in ("name", "organization_id", "contact_id", "stage", "probability", "close_date")}
+    r = known_client.put("/api/deals/1", json={**edit, "value": 12345})
+    assert r.status_code == 200 and r.json()["value"] == 12345
+    # Her history stays hers.
+    ids = [a["id"] for a in known_client.get("/api/contacts/1").json()["timeline"]]
+    assert ids == [a["id"] for a in ann["timeline"]]
+
+
+def test_editing_a_contact_in_place_keeps_their_deals(known_client):
+    ann = known_client.get("/api/contacts/1").json()
+    body = {k: ann[k] for k in ("first_name", "last_name", "email", "phone", "job_title", "status")}
+    known_client.put("/api/contacts/1", json={**body, "job_title": "CEO", "organization_id": 1})
+    assert known_client.get("/api/deals/1").json()["contact_id"] == 1

@@ -217,3 +217,28 @@ test("each record's page shows the records it's linked to", async ({ page }) => 
   await expect(page.locator(".details").getByRole("link", { name: "Northwind Logistics" })).toBeVisible();
   await expect(page.locator(".details").getByRole("link", { name: "Maya Okafor" })).toBeVisible();
 });
+
+test("the contact form shows the organization the contact already has", async ({ page }) => {
+  // Each page is loaded fresh, so the organization list isn't cached yet when the form opens.
+  const organization = (dialog: ReturnType<typeof page.getByRole>) =>
+    dialog.getByLabel("Organization").locator("option:checked");
+
+  await page.goto("/contacts");
+  await page.getByRole("button", { name: "Edit Maya Okafor" }).click();
+  let edit = page.getByRole("dialog", { name: "Edit contact" });
+  await expect(organization(edit)).toHaveText("Northwind Logistics");
+  await edit.getByRole("button", { name: "Cancel" }).click();
+
+  await page.goto("/contacts");
+  await page.getByRole("cell", { name: "Maya Okafor", exact: true }).click();
+  await page.getByRole("button", { name: "Edit contact" }).click();
+  edit = page.getByRole("dialog", { name: "Edit contact" });
+  await expect(organization(edit)).toHaveText("Northwind Logistics");
+  await edit.getByRole("button", { name: "Cancel" }).click();
+
+  await page.goto("/organizations");
+  await page.getByRole("cell", { name: "Tidewater Freight", exact: true }).click();
+  await page.getByRole("button", { name: "Add contact" }).click();
+  const add = page.getByRole("dialog", { name: "Add contact" });
+  await expect(organization(add)).toHaveText("Tidewater Freight");
+});
