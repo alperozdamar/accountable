@@ -1,6 +1,6 @@
 # Plan: building the Accountable MVP
 
-This plan builds what `docs/spec.md` describes, on the stack in `docs/TECH_STACK.md`. Requirement numbers (R1 to R48) and concerns refer to the spec, and success criteria (1 to 8) refer to `docs/intent.md`. Another engineer should be able to build the MVP from this file and the spec alone.
+This plan builds what `docs/spec.md` describes, on the stack in `docs/TECH_STACK.md`. Requirement numbers (R1 to R48) and concerns refer to the spec (the concerns are now its numbered Decisions), and success criteria (1 to 8) refer to `intent.md` in this folder. Another engineer should be able to build the MVP from this file and the spec alone.
 
 ## Files that change
 

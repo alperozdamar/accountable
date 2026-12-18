@@ -1,11 +1,11 @@
 # Status
 
-Working on the MVP, on branch `mvp`.
+The MVP is built, reviewed and merged into `main`. Its intent and plan are in `docs/changes/mvp/`. All tests pass: 224 pytest, 31 Vitest, 21 Playwright.
 
-- **Plan:** `docs/intent.md` agreed.
-- **Design:** `docs/spec.md` agreed. The look is A Ledger for the shell and dashboard and B Briefing for the pipeline.
-- **Build:** `docs/plan.md` is built, Phases 0 to 7. All tests pass: 224 pytest, 31 Vitest, 21 Playwright.
-- **Next:** review and commit. After that comes Week 2 (products, quotes, invoices).
+Working on the harness, on branch `harness`.
+
+- **Docs reorganized:** `docs/spec.md` now describes the whole product as it stands, including what changed after the MVP's spec (R49 to R56: the Deals stage filter, moving a contact, organizations on dashboard entries, and the security rules). Each change gets a folder `docs/changes/<branch name>/` with its own `intent.md` and `plan.md`. No code changed.
+- **Next:** the rest of the harness (standards, checks).
 
 ## Setup (once)
 
