@@ -16,7 +16,8 @@ export default defineConfig({
   retries: 0,
   timeout: 30_000,
   expect: { timeout: 7_000 },
-  reporter: [["list"]],
+  // The HTML report is what CI uploads when a run fails.
+  reporter: [["list"], ["html", { open: "never", outputFolder: path.join(root, "playwright-report") }]],
   outputDir: path.join(root, "test-results"),
   globalSetup: "./global-setup.ts",
   use: {
