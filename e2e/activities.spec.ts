@@ -32,7 +32,11 @@ test("log a call with a follow-up on a contact, then edit and delete it", async 
   await expect(timeline.locator("li").first()).toContainText("Emailed Daniel the rollout plan");
   await expect(timeline.locator("li").first()).toContainText("Done");
 
-  await timeline.locator("li").first().getByRole("button", { name: /Delete activity/ }).click();
+  await timeline
+    .locator("li")
+    .first()
+    .getByRole("button", { name: /Delete activity/ })
+    .click();
   const confirm = page.getByRole("alertdialog", { name: "Delete activity?" });
   await confirm.getByRole("button", { name: "Delete activity" }).click();
   await expect(confirm).toBeHidden();

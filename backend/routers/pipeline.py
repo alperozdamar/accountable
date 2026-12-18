@@ -2,26 +2,37 @@
 
 from datetime import timedelta
 
-from fastapi import APIRouter, Depends
-from sqlalchemy import Connection
+from fastapi import APIRouter
 
 from .. import config
-from ..db import get_conn
+from ..db import Conn
 from ..queries import deal_rows
-from ..rules import CLOSED_STAGES, CLOSED_WINDOW_DAYS, OPEN_STAGES, STAGE_LABELS, STAGES, USUAL_PROBABILITY
+from ..rules import CLOSED_STAGES, CLOSED_WINDOW_DAYS, STAGE_LABELS, STAGES, USUAL_PROBABILITY
 
 router = APIRouter(tags=["pipeline"])
 
 CARD_FIELDS = (
-    "id", "name", "organization_id", "organization_name", "contact_id", "contact_name", "stage",
-    "value", "probability", "expected_revenue", "close_date", "late", "position",
+    "id",
+    "name",
+    "organization_id",
+    "organization_name",
+    "contact_id",
+    "contact_name",
+    "stage",
+    "value",
+    "probability",
+    "expected_revenue",
+    "close_date",
+    "late",
+    "position",
 )
 
 
 @router.get("/pipeline")
-def pipeline(conn: Connection = Depends(get_conn)) -> dict:
+def pipeline(conn: Conn) -> dict:
     since = config.today() - timedelta(days=CLOSED_WINDOW_DAYS)
     columns = []
+    open_rows: list[dict] = []
     for stage in STAGES:
         rows = deal_rows(conn, stage=stage)
         older = 0
@@ -29,24 +40,27 @@ def pipeline(conn: Connection = Depends(get_conn)) -> dict:
             shown = [r for r in rows if r["close_date"] >= since]
             older = len(rows) - len(shown)
             rows = shown
-        columns.append({
-            "stage": stage,
-            "label": STAGE_LABELS[stage],
-            "usual_probability": USUAL_PROBABILITY[stage],
-            "count": len(rows),
-            "total_value": sum(r["value"] for r in rows),
-            "expected_revenue": sum(r["expected_revenue"] for r in rows),
-            "older_count": older,
-            "deals": [{k: r[k] for k in CARD_FIELDS} for r in rows],
-        })
-    open_columns = [c for c in columns if c["stage"] in OPEN_STAGES]
+        else:
+            open_rows += rows
+        columns.append(
+            {
+                "stage": stage,
+                "label": STAGE_LABELS[stage],
+                "usual_probability": USUAL_PROBABILITY[stage],
+                "count": len(rows),
+                "total_value": sum(r["value"] for r in rows),
+                "expected_revenue": sum(r["expected_revenue"] for r in rows),
+                "older_count": older,
+                "deals": [{k: r[k] for k in CARD_FIELDS} for r in rows],
+            }
+        )
     return {
         "columns": columns,
         "totals": {
-            "open_count": sum(c["count"] for c in open_columns),
-            "open_value": sum(c["total_value"] for c in open_columns),
-            "expected_revenue": sum(c["expected_revenue"] for c in open_columns),
-            "late_count": sum(d["late"] for c in open_columns for d in c["deals"]),
+            "open_count": len(open_rows),
+            "open_value": sum(r["value"] for r in open_rows),
+            "expected_revenue": sum(r["expected_revenue"] for r in open_rows),
+            "late_count": sum(1 for r in open_rows if r["late"]),
         },
         "closed_window_days": CLOSED_WINDOW_DAYS,
     }

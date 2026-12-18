@@ -1,5 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { dateLong, dateMedium, dateShort, money, moneyShort, monthLabel, percent, plural, when } from "./format";
+import {
+  dateLong,
+  dateMedium,
+  dateShort,
+  isoDay,
+  isoMinute,
+  money,
+  moneyShort,
+  monthLabel,
+  parseDay,
+  percent,
+  plural,
+  when,
+} from "./format";
 
 describe("money", () => {
   it("shows whole dollars with the currency", () => {
@@ -17,6 +30,10 @@ describe("money", () => {
     expect(moneyShort(50_000)).toBe("$50k");
     expect(moneyShort(950)).toBe("$950");
     expect(moneyShort(0)).toBe("$0");
+  });
+
+  it("keeps the sign of a negative amount when shortening", () => {
+    expect(moneyShort(-48_500)).toBe("-$48.5k");
   });
 });
 
@@ -38,6 +55,24 @@ describe("dates", () => {
     expect(when("2026-12-08T14:20:00", now)).toBe("Yesterday, 14:20");
     expect(when("2026-12-03T11:05:00", now)).toBe("Dec 3, 11:05");
     expect(when("2025-12-03T11:05:00", now)).toBe("Dec 3, 2025, 11:05");
+  });
+});
+
+describe("dates for the API and inputs", () => {
+  it("reads a plain date as local midnight and writes local days and minutes", () => {
+    const day = parseDay("2026-12-09");
+    expect([day.getFullYear(), day.getMonth(), day.getDate(), day.getHours()]).toEqual([2026, 11, 9, 0]);
+    const moment = new Date(2026, 11, 9, 7, 5);
+    expect(isoDay(moment)).toBe("2026-12-09");
+    expect(isoMinute(moment)).toBe("2026-12-09T07:05");
+  });
+});
+
+describe("unreadable dates", () => {
+  it("show as blank rather than as an error", () => {
+    expect(dateMedium("not a date")).toBe("");
+    expect(dateShort("not a date")).toBe("");
+    expect(when("not a date")).toBe("");
   });
 });
 

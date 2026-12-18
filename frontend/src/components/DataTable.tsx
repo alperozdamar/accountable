@@ -1,6 +1,6 @@
 // The shared table: search across every text column, sort by clicking a heading (R7, R8),
 // row actions and row click (R9). Built on TanStack Table.
-import { useMemo, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import {
   columnFilteringFeature,
   createColumnHelper,
@@ -98,10 +98,9 @@ export function DataTable<T extends RowData>({
   const headerGroups = table.getHeaderGroups();
   const shown = rows.length;
 
-  const summary = useMemo(() => {
-    if (!globalFilter.trim()) return `${data.length} ${data.length === 1 ? "record" : "records"}`;
-    return `${shown} of ${data.length} shown`;
-  }, [globalFilter, shown, data.length]);
+  const summary = globalFilter.trim()
+    ? `${shown} of ${data.length} shown`
+    : `${data.length} ${data.length === 1 ? "record" : "records"}`;
 
   return (
     <div>

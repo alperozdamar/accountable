@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from pathlib import Path
+from typing import Annotated
 
-from fastapi import Request
-
+from fastapi import Depends, Request
 from sqlalchemy import (
     Boolean,
     Column,
+    Connection,
     Date,
     DateTime,
     Engine,
@@ -148,7 +150,11 @@ def has_data(engine: Engine) -> bool:
         )
 
 
-def get_conn(request: Request):
+def get_conn(request: Request) -> Iterator[Connection]:
     """FastAPI dependency: one transaction per request, rolled back on error."""
     with request.app.state.engine.begin() as conn:
         yield conn
+
+
+# A route's database connection: `conn: Conn`.
+Conn = Annotated[Connection, Depends(get_conn)]

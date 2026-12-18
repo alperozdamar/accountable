@@ -15,7 +15,9 @@ LIMITS = [
 
 @pytest.mark.parametrize("path,body,field,limit", LIMITS)
 def test_text_over_maximum_refused_naming_field(known_client, path, body, field, limit):
-    ok = known_client.post(path, json={**body, field: "a" * limit, **({"name": "x" * limit} if field == "name" else {})})
+    ok = known_client.post(
+        path, json={**body, field: "a" * limit, **({"name": "x" * limit} if field == "name" else {})}
+    )
     assert ok.status_code == 201, ok.json()
     r = known_client.post(path, json={**body, field: "a" * (limit + 1)})
     assert r.status_code == 422
@@ -24,8 +26,9 @@ def test_text_over_maximum_refused_naming_field(known_client, path, body, field,
 
 def test_email_over_maximum(known_client):
     email = "a" * 250 + "@x.io"
-    r = known_client.post("/api/contacts", json={"first_name": "A", "last_name": "B", "organization_id": 1,
-                                                 "email": email})
+    r = known_client.post(
+        "/api/contacts", json={"first_name": "A", "last_name": "B", "organization_id": 1, "email": email}
+    )
     assert r.status_code == 422 and "email" in r.json()["detail"]
 
 
@@ -42,8 +45,11 @@ def test_values_out_of_range(known_client):
 
 
 def test_request_over_size_limit(known_client):
-    r = known_client.post("/api/organizations", content=b'{"name": "' + b"a" * 100_000 + b'"}',
-                          headers={"content-type": "application/json"})
+    r = known_client.post(
+        "/api/organizations",
+        content=b'{"name": "' + b"a" * 100_000 + b'"}',
+        headers={"content-type": "application/json"},
+    )
     assert r.status_code == 413
     assert r.json()["detail"] == "The request is too large."
 

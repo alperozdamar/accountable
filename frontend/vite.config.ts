@@ -21,5 +21,13 @@ export default defineConfig({
     setupFiles: ["./src/test/setup.ts"],
     include: ["src/**/*.test.{ts,tsx}"],
     css: false,
+    coverage: {
+      provider: "v8",
+      include: ["src/**/*.{ts,tsx}"],
+      // main.tsx only mounts the app; the end-to-end tests cover it.
+      exclude: ["src/main.tsx", "src/test/**", "src/**/*.test.{ts,tsx}"],
+      reporter: ["text-summary", "text"],
+      thresholds: { lines: 80, statements: 80, functions: 80, branches: 80 },
+    },
   },
 });

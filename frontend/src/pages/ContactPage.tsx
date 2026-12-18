@@ -19,7 +19,8 @@ export function ContactPage() {
   const [panel, setPanel] = useState<"edit" | "deal" | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  if (!contact) return <RecordStatus error={error} noun="contact" back={{ to: "/contacts", label: "Back to contacts" }} />;
+  if (!contact)
+    return <RecordStatus error={error} noun="contact" back={{ to: "/contacts", label: "Back to contacts" }} />;
   const name = `${contact.first_name} ${contact.last_name}`;
 
   return (
@@ -64,7 +65,13 @@ export function ContactPage() {
               </div>
               <div>
                 <dt>Email</dt>
-                <dd>{contact.email ? <a href={`mailto:${contact.email}`}>{contact.email}</a> : <span className="muted">Not set</span>}</dd>
+                <dd>
+                  {contact.email ? (
+                    <a href={`mailto:${contact.email}`}>{contact.email}</a>
+                  ) : (
+                    <span className="muted">Not set</span>
+                  )}
+                </dd>
               </div>
               <div>
                 <dt>Phone</dt>
@@ -105,7 +112,11 @@ export function ContactPage() {
           </section>
         </div>
         <div className="record-main">
-          <ActivitySection activities={contact.timeline} link={{ contact_id: contact.id, label: name }} hide="contact" />
+          <ActivitySection
+            activities={contact.timeline}
+            link={{ contact_id: contact.id, label: name }}
+            hide="contact"
+          />
         </div>
       </div>
       <ContactFormPanel open={panel === "edit"} contact={contact} onClose={() => setPanel(null)} />

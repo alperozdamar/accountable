@@ -15,7 +15,12 @@ import {
   type DragStartEvent,
   type KeyboardCoordinateGetter,
 } from "@dnd-kit/core";
-import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import {
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
@@ -79,20 +84,31 @@ function CardBody({ card }: { card: Card }) {
       )}
       <div className="ft">
         {closed ? <span>Closed</span> : <span>{card.probability}%</span>}
-        {card.late ? <span className="lt">Late, {dateShort(card.close_date)}</span> : <span>{dateShort(card.close_date)}</span>}
+        {card.late ? (
+          <span className="lt">Late, {dateShort(card.close_date)}</span>
+        ) : (
+          <span>{dateShort(card.close_date)}</span>
+        )}
       </div>
     </>
   );
 }
 
 function describe(card: Card): string {
-  const parts = [card.name, money(card.value), `${card.probability}%`, card.late ? `late, was due ${dateShort(card.close_date)}` : `closes ${dateShort(card.close_date)}`];
+  const parts = [
+    card.name,
+    money(card.value),
+    `${card.probability}%`,
+    card.late ? `late, was due ${dateShort(card.close_date)}` : `closes ${dateShort(card.close_date)}`,
+  ];
   return parts.join(", ");
 }
 
 function SortableCard({ card }: { card: Card }) {
   const navigate = useNavigate();
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: cardKey(card.id) });
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: cardKey(card.id),
+  });
   const open = () => navigate(`/deals/${card.id}`);
   return (
     <div
@@ -103,6 +119,8 @@ function SortableCard({ card }: { card: Card }) {
       data-testid={`card-${card.id}`}
       {...attributes}
       {...listeners}
+      role="button"
+      tabIndex={attributes.tabIndex}
       aria-label={describe(card)}
       onClick={open}
       onKeyDown={(e) => {
@@ -133,16 +151,30 @@ function BoardColumn({ column, onAdd }: { column: Column; onAdd: (stage: Stage) 
         </div>
         <div className="fig">
           <span data-testid={`total-${column.stage}`}>{money(column.total_value)}</span>
-          <small>{closed ? "Last 90 days" : <>Expected <span data-testid={`expected-${column.stage}`}>{money(column.expected_revenue)}</span></>}</small>
+          <small>
+            {closed ? (
+              "Last 90 days"
+            ) : (
+              <>
+                Expected <span data-testid={`expected-${column.stage}`}>{money(column.expected_revenue)}</span>
+              </>
+            )}
+          </small>
         </div>
       </header>
       <div className="cards" ref={setNodeRef}>
-        <SortableContext id={listKey(column.stage)} items={column.deals.map((d) => cardKey(d.id))} strategy={verticalListSortingStrategy}>
+        <SortableContext
+          id={listKey(column.stage)}
+          items={column.deals.map((d) => cardKey(d.id))}
+          strategy={verticalListSortingStrategy}
+        >
           {column.deals.map((card) => (
             <SortableCard key={card.id} card={card} />
           ))}
         </SortableContext>
-        {column.deals.length === 0 ? <div className="col-empty">{closed ? "No deals in the last 90 days" : "No deals"}</div> : null}
+        {column.deals.length === 0 ? (
+          <div className="col-empty">{closed ? "No deals in the last 90 days" : "No deals"}</div>
+        ) : null}
         {closed ? (
           column.older_count > 0 ? (
             <div className="older">
@@ -247,7 +279,8 @@ export function Pipeline() {
     return stage ? `in ${STAGE_LABELS[stage]}` : "outside the board";
   };
   const announcements: Announcements = {
-    onDragStart: ({ active }) => `Picked up ${nameOf(active.id)}. Use the arrow keys to move it, Space to drop it, Escape to cancel.`,
+    onDragStart: ({ active }) =>
+      `Picked up ${nameOf(active.id)}. Use the arrow keys to move it, Space to drop it, Escape to cancel.`,
     onDragOver: ({ active, over }) => `${nameOf(active.id)} is ${placeOf(over?.id)}.`,
     onDragEnd: ({ active, over }) => `Dropped ${nameOf(active.id)} ${placeOf(over?.id)}.`,
     onDragCancel: ({ active }) => `Cancelled. ${nameOf(active.id)} went back where it was.`,
@@ -304,4 +337,3 @@ export function Pipeline() {
     </>
   );
 }
-

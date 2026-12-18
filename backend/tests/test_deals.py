@@ -1,9 +1,12 @@
-from datetime import date
-
-
 def _deal(**over):
-    body = {"name": "Acme — 50 seats", "organization_id": 1, "contact_id": 1, "stage": "new",
-            "value": 12000, "close_date": "2027-02-01"}
+    body = {
+        "name": "Acme — 50 seats",
+        "organization_id": 1,
+        "contact_id": 1,
+        "stage": "new",
+        "value": 12000,
+        "close_date": "2027-02-01",
+    }
     body.update(over)
     return body
 
@@ -23,14 +26,18 @@ def test_add_takes_usual_probability_and_no_stage_change(known_client):
 
 def test_new_deal_goes_to_top_of_column(known_client):
     d = known_client.post("/api/deals", json=_deal(stage="proposal")).json()
-    column = [c for c in known_client.get("/api/pipeline").json()["columns"] if c["stage"] == "proposal"][0]
+    column = next(c for c in known_client.get("/api/pipeline").json()["columns"] if c["stage"] == "proposal")
     assert column["deals"][0]["id"] == d["id"]
 
 
 def test_list_and_stage_filter(known_client):
     assert len(known_client.get("/api/deals").json()) == 9
     assert {d["name"] for d in known_client.get("/api/deals?stage=won").json()} == {
-        "Acme won Dec", "Beta won Oct", "Old won", "Summer won"}
+        "Acme won Dec",
+        "Beta won Oct",
+        "Old won",
+        "Summer won",
+    }
 
 
 def test_late_flag(known_client):
@@ -41,8 +48,16 @@ def test_late_flag(known_client):
 
 
 def test_value_and_date_checks(known_client):
-    for bad in ({"value": -1}, {"value": 1.5}, {"value": 1_000_000_001}, {"probability": 101},
-                {"probability": -5}, {"close_date": "not a date"}, {"name": ""}, {"stage": "maybe"}):
+    for bad in (
+        {"value": -1},
+        {"value": 1.5},
+        {"value": 1_000_000_001},
+        {"probability": 101},
+        {"probability": -5},
+        {"close_date": "not a date"},
+        {"name": ""},
+        {"stage": "maybe"},
+    ):
         r = known_client.post("/api/deals", json=_deal(**bad))
         assert r.status_code == 422, bad
         assert r.json()["detail"]

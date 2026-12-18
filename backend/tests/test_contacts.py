@@ -4,8 +4,14 @@ from backend.db import activities, deals, make_engine
 
 
 def _new(**over):
-    body = {"first_name": "Dana", "last_name": "Diaz", "email": "dana@acme.test", "phone": "+1 555 0100",
-            "job_title": "VP Operations", "organization_id": 1}
+    body = {
+        "first_name": "Dana",
+        "last_name": "Diaz",
+        "email": "dana@acme.test",
+        "phone": "+1 555 0100",
+        "job_title": "VP Operations",
+        "organization_id": 1,
+    }
     body.update(over)
     return body
 

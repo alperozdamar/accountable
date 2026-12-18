@@ -5,7 +5,13 @@ import { STAGES, STAGE_LABELS, USUAL_PROBABILITY, type Stage } from "./stages";
 
 const TODAY = "2026-12-09";
 
-function card(id: number, stage: Stage, value: number, close = "2027-01-15", probability = USUAL_PROBABILITY[stage]): Card {
+function card(
+  id: number,
+  stage: Stage,
+  value: number,
+  close = "2027-01-15",
+  probability = USUAL_PROBABILITY[stage],
+): Card {
   return {
     id,
     name: `Deal ${id}`,

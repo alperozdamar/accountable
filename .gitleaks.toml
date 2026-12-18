@@ -1,0 +1,21 @@
+# gitleaks: the default rules, run by npm run check over the files on disk and over git history.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "The git-ignored .env holds real keys on purpose, and never leaves this computer"
+paths = ['''(^|/)\.env$''']
+
+[[allowlists]]
+description = "Installed packages, caches and generated output: none of it is ours or committed"
+paths = [
+  '''(^|/)node_modules/''',
+  '''(^|/)\.venv/''',
+  '''(^|/)__pycache__/''',
+  '''(^|/)\.(pytest|ruff)_cache/''',
+  '''(^|/)\.coverage$''',
+  '''^frontend/coverage/''',
+  '''^test-results/''',
+  '''^playwright-report/''',
+  '''^\.git/''',
+]

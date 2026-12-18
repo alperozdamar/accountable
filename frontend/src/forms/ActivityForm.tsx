@@ -1,10 +1,10 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Mail, Phone, StickyNote } from "lucide-react";
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { useSaveActivity } from "../api/hooks";
-import type { Activity } from "../api/types";
+import type { Activity, ActivityInput } from "../api/types";
 import { PanelForm, SidePanel } from "../components/SidePanel";
 import { isoMinute } from "../lib/format";
 import { ACTIVITY_LABELS, ACTIVITY_TYPES, type ActivityType } from "../lib/stages";
@@ -39,37 +39,49 @@ export function ActivityFormPanel({ open, activity, link, onClose }: Props) {
   );
 }
 
+type Link = Props["link"];
+
+function initialValues(activity: Activity | null | undefined): Values {
+  return {
+    type: activity && activity.type !== "stage_change" ? activity.type : "call",
+    description: activity?.description ?? "",
+    occurred_at: activity ? activity.occurred_at.slice(0, 16) : isoMinute(),
+    follow_up_date: activity?.follow_up_date ?? "",
+    follow_up_done: activity?.follow_up_done ?? false,
+  };
+}
+
+/** An edited activity keeps its links; a new one takes the record it was logged on. */
+function linksFor(activity: Activity | null | undefined, link: Link) {
+  if (activity) return { contact_id: activity.contact_id, deal_id: activity.deal_id };
+  return { contact_id: link?.contact_id ?? null, deal_id: link?.deal_id ?? null };
+}
+
+function toActivityInput(values: Values, activity: Activity | null | undefined, link: Link): ActivityInput {
+  return {
+    type: values.type,
+    description: values.description,
+    occurred_at: values.occurred_at.length === 16 ? `${values.occurred_at}:00` : values.occurred_at,
+    ...linksFor(activity, link),
+    follow_up_date: values.follow_up_date || null,
+    follow_up_done: values.follow_up_date ? values.follow_up_done : false,
+  };
+}
+
 function ActivityForm({ activity, link, onClose }: Omit<Props, "open">) {
   const save = useSaveActivity();
   const [formError, setFormError] = useState<string | null>(null);
-  const { register, handleSubmit, setError, formState, watch } = useForm<Values>({
+  const { register, handleSubmit, setError, formState, control } = useForm<Values>({
     resolver: zodResolver(schema),
-    defaultValues: {
-      type: activity && activity.type !== "stage_change" ? activity.type : "call",
-      description: activity?.description ?? "",
-      occurred_at: activity ? activity.occurred_at.slice(0, 16) : isoMinute(),
-      follow_up_date: activity?.follow_up_date ?? "",
-      follow_up_done: activity?.follow_up_done ?? false,
-    },
+    defaultValues: initialValues(activity),
   });
-  const errors = formState.errors;
-  const followUp = watch("follow_up_date");
+  const errorFor = (name: keyof Values) => formState.errors[name]?.message;
+  const followUp = useWatch({ control, name: "follow_up_date" });
 
   const onSubmit = handleSubmit((values) => {
     setFormError(null);
     save.mutate(
-      {
-        id: activity?.id,
-        input: {
-          type: values.type,
-          description: values.description,
-          occurred_at: values.occurred_at.length === 16 ? `${values.occurred_at}:00` : values.occurred_at,
-          contact_id: activity ? activity.contact_id : (link?.contact_id ?? null),
-          deal_id: activity ? activity.deal_id : (link?.deal_id ?? null),
-          follow_up_date: values.follow_up_date || null,
-          follow_up_done: values.follow_up_date ? values.follow_up_done : false,
-        },
-      },
+      { id: activity?.id, input: toActivityInput(values, activity, link) },
       {
         onSuccess: () => onClose(),
         onError: (e) => setFormError(applyServerError(e.message, Object.keys(schema.shape), setError)),
@@ -78,8 +90,18 @@ function ActivityForm({ activity, link, onClose }: Omit<Props, "open">) {
   });
 
   return (
-    <PanelForm onSubmit={onSubmit} onCancel={onClose} saving={save.isPending} saveLabel={activity ? "Save" : "Log activity"} error={formError}>
-      {link && !activity ? <p className="muted" style={{ margin: 0 }}>For {link.label}</p> : null}
+    <PanelForm
+      onSubmit={onSubmit}
+      onCancel={onClose}
+      saving={save.isPending}
+      saveLabel={activity ? "Save" : "Log activity"}
+      error={formError}
+    >
+      {link && !activity ? (
+        <p className="muted" style={{ margin: 0 }}>
+          For {link.label}
+        </p>
+      ) : null}
       <fieldset className="field" style={{ border: 0, padding: 0, margin: 0 }}>
         <legend className="field-label" style={{ marginBottom: 6 }}>
           Type
@@ -97,13 +119,18 @@ function ActivityForm({ activity, link, onClose }: Omit<Props, "open">) {
           })}
         </div>
       </fieldset>
-      <Field label="Description" error={errors.description?.message}>
+      <Field label="Description" error={errorFor("description")}>
         <textarea rows={5} placeholder="What happened, and what's next" {...register("description")} />
       </Field>
-      <Field label="When it happened" error={errors.occurred_at?.message}>
+      <Field label="When it happened" error={errorFor("occurred_at")}>
         <input type="datetime-local" {...register("occurred_at")} />
       </Field>
-      <Field label="Follow-up date" optional error={errors.follow_up_date?.message} hint="Shows on the dashboard until it's marked done.">
+      <Field
+        label="Follow-up date"
+        optional
+        error={errorFor("follow_up_date")}
+        hint="Shows on the dashboard until it's marked done."
+      >
         <input type="date" {...register("follow_up_date")} />
       </Field>
       {followUp ? (

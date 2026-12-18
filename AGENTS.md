@@ -18,6 +18,20 @@ Update `docs/STATUS.md` when you finish a piece of work
 - Read only the current change's folder: the one named after the branch you're on. The other folders are finished changes, kept as history. Don't read them or follow them; what they built is already in `docs/spec.md`.
 - `docs/spec.md` is the authority on how the product behaves. At Design, update it to describe the product as it will be once the current change merges. If the intent and the spec disagree, ask the person rather than pick one.
 
+## Checks
+
+- `npm run check` from the repo root runs every check, and fails if any of them fails:
+  - formatting: Prettier for `frontend/` and `e2e/`, and `ruff format` for `backend/`
+  - lint: ESLint with the recommended TypeScript, React Hooks and accessibility rules, and `ruff check`
+  - complexity: at most 15 per function (ESLint's `complexity`, ruff's `C901`)
+  - types: `tsc` for the frontend and `ty` for the backend
+  - secrets: gitleaks over the files on disk and the git history (`.gitleaks.toml`; only the git-ignored `.env` is allowed to hold real keys)
+  - tests: `npm test` with unit test coverage of at least 80% (lines, statements, functions and branches) in both the backend and the frontend
+- `npm run check:quick` does the same without the end-to-end tests. Use it while working, and `npm run check` before saying a piece of work is done.
+- `npm run format` fixes the formatting.
+- Fix what the checks find. Don't weaken a rule, raise a limit, lower the coverage bar or add an ignore comment to get past one; if a rule doesn't suit this project, ask the person first.
+- It needs gitleaks installed (`brew install gitleaks`, or `winget install -e --id Gitleaks.Gitleaks` on Windows).
+
 ## Testing
 
 - `npm test` from the repo root runs every test: backend unit tests (pytest), frontend unit tests (Vitest), then end-to-end tests (Playwright with installed Chrome). It stops at the first failing suite and exits non-zero.

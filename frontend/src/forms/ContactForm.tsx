@@ -48,6 +48,15 @@ function ContactFormLoader(props: Omit<Props, "open">) {
   return <ContactForm {...props} organizations={organizations.data} />;
 }
 
+function initialValues(contact: Contact | null | undefined, organizationId: number | undefined): Values {
+  if (!contact) {
+    const blank = { first_name: "", last_name: "", email: "", phone: "", job_title: "" };
+    return { ...blank, organization_id: String(organizationId ?? ""), status: "lead" };
+  }
+  const { first_name, last_name, email, phone, job_title, status } = contact;
+  return { first_name, last_name, email, phone, job_title, organization_id: String(contact.organization_id), status };
+}
+
 function ContactForm({
   contact,
   organizationId,
@@ -59,17 +68,9 @@ function ContactForm({
   const [formError, setFormError] = useState<string | null>(null);
   const { register, handleSubmit, setError, formState } = useForm<Values>({
     resolver: zodResolver(schema),
-    defaultValues: {
-      first_name: contact?.first_name ?? "",
-      last_name: contact?.last_name ?? "",
-      email: contact?.email ?? "",
-      phone: contact?.phone ?? "",
-      job_title: contact?.job_title ?? "",
-      organization_id: String(contact?.organization_id ?? organizationId ?? ""),
-      status: contact?.status ?? "lead",
-    },
+    defaultValues: initialValues(contact, organizationId),
   });
-  const errors = formState.errors;
+  const errorFor = (name: keyof Values) => formState.errors[name]?.message;
 
   const onSubmit = handleSubmit((values) => {
     setFormError(null);
@@ -86,16 +87,22 @@ function ContactForm({
   });
 
   return (
-    <PanelForm onSubmit={onSubmit} onCancel={onClose} saving={save.isPending} saveLabel={contact ? "Save" : "Add contact"} error={formError}>
+    <PanelForm
+      onSubmit={onSubmit}
+      onCancel={onClose}
+      saving={save.isPending}
+      saveLabel={contact ? "Save" : "Add contact"}
+      error={formError}
+    >
       <div className="field-row">
-        <Field label="First name" error={errors.first_name?.message}>
+        <Field label="First name" error={errorFor("first_name")}>
           <input type="text" autoComplete="given-name" {...register("first_name")} />
         </Field>
-        <Field label="Last name" error={errors.last_name?.message}>
+        <Field label="Last name" error={errorFor("last_name")}>
           <input type="text" autoComplete="family-name" {...register("last_name")} />
         </Field>
       </div>
-      <Field label="Organization" error={errors.organization_id?.message}>
+      <Field label="Organization" error={errorFor("organization_id")}>
         <select {...register("organization_id")}>
           <option value="">Choose an organization</option>
           {organizations.map((o) => (
@@ -105,16 +112,16 @@ function ContactForm({
           ))}
         </select>
       </Field>
-      <Field label="Job title" optional error={errors.job_title?.message}>
+      <Field label="Job title" optional error={errorFor("job_title")}>
         <input type="text" autoComplete="organization-title" {...register("job_title")} />
       </Field>
-      <Field label="Email" optional error={errors.email?.message}>
+      <Field label="Email" optional error={errorFor("email")}>
         <input type="email" autoComplete="email" {...register("email")} />
       </Field>
-      <Field label="Phone" optional error={errors.phone?.message}>
+      <Field label="Phone" optional error={errorFor("phone")}>
         <input type="tel" autoComplete="tel" {...register("phone")} />
       </Field>
-      <Field label="Status" error={errors.status?.message}>
+      <Field label="Status" error={errorFor("status")}>
         <select {...register("status")}>
           {CONTACT_STATUSES.map((s) => (
             <option key={s} value={s}>

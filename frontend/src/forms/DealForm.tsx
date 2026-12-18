@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { useContacts, useOrganizations, useSaveDeal } from "../api/hooks";
 import type { Contact, Deal, DealInput, Organization } from "../api/types";
@@ -46,24 +46,51 @@ interface FormProps {
   onCancel: () => void;
 }
 
+function initialValues(deal: Deal | null | undefined, defaults: DealDefaults | undefined): Values {
+  if (deal) {
+    return {
+      name: deal.name,
+      organization_id: String(deal.organization_id ?? ""),
+      contact_id: String(deal.contact_id ?? ""),
+      stage: deal.stage,
+      value: String(deal.value),
+      probability: String(deal.probability),
+      close_date: deal.close_date,
+    };
+  }
+  const stage: Stage = defaults?.stage ?? "new";
+  return {
+    name: "",
+    organization_id: String(defaults?.organization_id ?? ""),
+    contact_id: String(defaults?.contact_id ?? ""),
+    stage,
+    value: "",
+    probability: String(USUAL_PROBABILITY[stage]),
+    close_date: "",
+  };
+}
+
+function toDealInput(values: Values): DealInput {
+  return {
+    name: values.name,
+    organization_id: values.organization_id ? Number(values.organization_id) : null,
+    contact_id: values.contact_id ? Number(values.contact_id) : null,
+    stage: values.stage,
+    value: Number(values.value.replace(/[$,]/g, "")),
+    probability: Number(values.probability),
+    close_date: values.close_date,
+  };
+}
+
 export function DealForm({ deal, defaults, organizations, contacts, onSave, onCancel }: FormProps) {
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const stage0: Stage = deal?.stage ?? defaults?.stage ?? "new";
-  const { register, handleSubmit, setError, formState, watch, setValue, getValues } = useForm<Values>({
+  const { register, handleSubmit, setError, formState, control, setValue, getValues } = useForm<Values>({
     resolver: zodResolver(schema),
-    defaultValues: {
-      name: deal?.name ?? "",
-      organization_id: String(deal?.organization_id ?? defaults?.organization_id ?? ""),
-      contact_id: String(deal?.contact_id ?? defaults?.contact_id ?? ""),
-      stage: stage0,
-      value: deal ? String(deal.value) : "",
-      probability: String(deal?.probability ?? USUAL_PROBABILITY[stage0]),
-      close_date: deal?.close_date ?? "",
-    },
+    defaultValues: initialValues(deal, defaults),
   });
-  const errors = formState.errors;
-  const orgId = watch("organization_id");
+  const errorFor = (name: keyof Values) => formState.errors[name]?.message;
+  const orgId = useWatch({ control, name: "organization_id" });
 
   // Only contacts at the chosen organization are offered (R20).
   const offered = orgId ? contacts.filter((c) => String(c.organization_id) === orgId) : contacts;
@@ -83,15 +110,7 @@ export function DealForm({ deal, defaults, organizations, contacts, onSave, onCa
     setFormError(null);
     setSaving(true);
     try {
-      await onSave({
-        name: values.name,
-        organization_id: values.organization_id ? Number(values.organization_id) : null,
-        contact_id: values.contact_id ? Number(values.contact_id) : null,
-        stage: values.stage,
-        value: Number(values.value.replace(/[$,]/g, "")),
-        probability: Number(values.probability),
-        close_date: values.close_date,
-      });
+      await onSave(toDealInput(values));
     } catch (e) {
       setFormError(applyServerError((e as Error).message, Object.keys(schema.shape), setError));
     } finally {
@@ -100,11 +119,17 @@ export function DealForm({ deal, defaults, organizations, contacts, onSave, onCa
   });
 
   return (
-    <PanelForm onSubmit={onSubmit} onCancel={onCancel} saving={saving} saveLabel={deal ? "Save" : "Add deal"} error={formError}>
-      <Field label="Name" error={errors.name?.message}>
+    <PanelForm
+      onSubmit={onSubmit}
+      onCancel={onCancel}
+      saving={saving}
+      saveLabel={deal ? "Save" : "Add deal"}
+      error={formError}
+    >
+      <Field label="Name" error={errorFor("name")}>
         <input type="text" placeholder="What they’re buying, such as 40 seats" {...register("name")} />
       </Field>
-      <Field label="Organization" optional error={errors.organization_id?.message}>
+      <Field label="Organization" optional error={errorFor("organization_id")}>
         <select {...register("organization_id")}>
           <option value="">No organization</option>
           {organizations.map((o) => (
@@ -114,7 +139,7 @@ export function DealForm({ deal, defaults, organizations, contacts, onSave, onCa
           ))}
         </select>
       </Field>
-      <Field label="Main contact" optional error={errors.contact_id?.message}>
+      <Field label="Main contact" optional error={errorFor("contact_id")}>
         <select {...register("contact_id")}>
           <option value="">No main contact</option>
           {offered.map((c) => (
@@ -125,7 +150,7 @@ export function DealForm({ deal, defaults, organizations, contacts, onSave, onCa
           ))}
         </select>
       </Field>
-      <Field label="Stage" error={errors.stage?.message}>
+      <Field label="Stage" error={errorFor("stage")}>
         <select {...stageField}>
           {STAGES.map((s) => (
             <option key={s} value={s}>
@@ -135,16 +160,16 @@ export function DealForm({ deal, defaults, organizations, contacts, onSave, onCa
         </select>
       </Field>
       <div className="field-row">
-        <Field label="Value in US dollars" error={errors.value?.message}>
+        <Field label="Value in US dollars" error={errorFor("value")}>
           <input type="text" inputMode="numeric" placeholder="48500" {...register("value")} />
         </Field>
-        <Field label="Probability of close (%)" error={errors.probability?.message}>
+        <Field label="Probability of close (%)" error={errorFor("probability")}>
           <input type="number" min={0} max={100} step={1} {...register("probability")} />
         </Field>
       </div>
       <Field
         label="Expected close date"
-        error={errors.close_date?.message}
+        error={errorFor("close_date")}
         hint="Moving a deal to Won or Lost sets this to the day it closed."
       >
         <input type="date" {...register("close_date")} />

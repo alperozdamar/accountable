@@ -5,7 +5,16 @@ import type { Contact, DealInput, Organization } from "../api/types";
 import { DealForm } from "./DealForm";
 
 const org = (id: number, name: string) =>
-  ({ id, name, website: "", industry: "", notes: "", contact_count: 0, open_deal_count: 0, open_value: 0 }) as Organization;
+  ({
+    id,
+    name,
+    website: "",
+    industry: "",
+    notes: "",
+    contact_count: 0,
+    open_deal_count: 0,
+    open_value: 0,
+  }) as Organization;
 const person = (id: number, first: string, organization_id: number, organization_name: string) =>
   ({ id, first_name: first, last_name: "Test", organization_id, organization_name, status: "lead" }) as Contact;
 
@@ -13,10 +22,8 @@ const organizations = [org(1, "Acme"), org(2, "Northwind")];
 const contacts = [person(1, "Ann", 1, "Acme"), person(2, "Bob", 1, "Acme"), person(3, "Cat", 2, "Northwind")];
 
 function setup(props: Partial<Parameters<typeof DealForm>[0]> = {}) {
-  const onSave = vi.fn(async (_input: DealInput) => {});
-  render(
-    <DealForm organizations={organizations} contacts={contacts} onSave={onSave} onCancel={() => {}} {...props} />,
-  );
+  const onSave = vi.fn<(input: DealInput) => Promise<void>>(async () => {});
+  render(<DealForm organizations={organizations} contacts={contacts} onSave={onSave} onCancel={() => {}} {...props} />);
   return { onSave, user: userEvent.setup() };
 }
 
@@ -48,7 +55,12 @@ describe("DealForm", () => {
 
   it("offers only the chosen organization's contacts", async () => {
     const { user } = setup();
-    expect(options("Main contact (optional)")).toEqual(["No main contact", "Ann Test, Acme", "Bob Test, Acme", "Cat Test, Northwind"]);
+    expect(options("Main contact (optional)")).toEqual([
+      "No main contact",
+      "Ann Test, Acme",
+      "Bob Test, Acme",
+      "Cat Test, Northwind",
+    ]);
     await user.selectOptions(screen.getByLabelText("Organization (optional)"), "Northwind");
     expect(options("Main contact (optional)")).toEqual(["No main contact", "Cat Test"]);
     await user.selectOptions(screen.getByLabelText("Organization (optional)"), "Acme");

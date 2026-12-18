@@ -2,7 +2,20 @@ import { describe, expect, it } from "vitest";
 import type { Dashboard } from "../api/types";
 import { funnelRows, moneyTicks, monthlySeries, tiles } from "./dashboardData";
 
-const months = ["2026-01", "2026-02", "2026-03", "2026-04", "2026-05", "2026-06", "2026-07", "2026-08", "2026-09", "2026-10", "2026-11", "2026-12"];
+const months = [
+  "2026-01",
+  "2026-02",
+  "2026-03",
+  "2026-04",
+  "2026-05",
+  "2026-06",
+  "2026-07",
+  "2026-08",
+  "2026-09",
+  "2026-10",
+  "2026-11",
+  "2026-12",
+];
 
 const data: Dashboard = {
   today: "2026-12-09",

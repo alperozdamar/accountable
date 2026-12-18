@@ -1,10 +1,12 @@
+from itertools import pairwise
+
 from sqlalchemy import select, update
 
 from backend.db import deals, make_engine
 
 
 def _column(client, stage):
-    return [c for c in client.get("/api/pipeline").json()["columns"] if c["stage"] == stage][0]
+    return next(c for c in client.get("/api/pipeline").json()["columns"] if c["stage"] == stage)
 
 
 def _ids(client, stage):
@@ -12,8 +14,9 @@ def _ids(client, stage):
 
 
 def _add(client, name, stage="proposal"):
-    return client.post("/api/deals", json={"name": name, "stage": stage, "value": 1000,
-                                           "close_date": "2027-03-01"}).json()["id"]
+    return client.post(
+        "/api/deals", json={"name": name, "stage": stage, "value": 1000, "close_date": "2027-03-01"}
+    ).json()["id"]
 
 
 def test_move_to_another_column(known_client):
@@ -86,10 +89,13 @@ def test_renumbers_when_neighbours_too_close(known_client, db_file):
     assert r.status_code == 200
     assert _ids(known_client, "proposal") == [c, 1, b, a, 2]
     with engine.connect() as conn:
-        positions = conn.execute(select(deals.c.position).where(deals.c.stage == "proposal")
-                                 .order_by(deals.c.position)).scalars().all()
+        positions = (
+            conn.execute(select(deals.c.position).where(deals.c.stage == "proposal").order_by(deals.c.position))
+            .scalars()
+            .all()
+        )
     engine.dispose()
-    gaps = [y - x for x, y in zip(positions, positions[1:])]
+    gaps = [y - x for x, y in pairwise(positions)]
     assert min(gaps) > 100
 
 

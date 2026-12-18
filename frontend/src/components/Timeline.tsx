@@ -65,11 +65,7 @@ export function ActivityLinks({
     }
   }
   if (parts.length === 0) return null;
-  return (
-    <span>
-      {parts.flatMap((p, i) => (i === 0 ? [p] : [<span key={`s${i}`}>, </span>, p]))}
-    </span>
-  );
+  return <span>{parts.flatMap((p, i) => (i === 0 ? [p] : [<span key={`s${i}`}>, </span>, p]))}</span>;
 }
 
 interface Props {
@@ -132,10 +128,20 @@ export function Timeline({ activities, hide, onEdit, onDelete, onLog }: Props) {
             <div className="side-col">
               <span className="when">{when(a.occurred_at)}</span>
               <div className="row-actions">
-                <button type="button" className="icon-btn" onClick={() => onEdit(a)} aria-label={`Edit activity: ${a.description.slice(0, 40)}`}>
+                <button
+                  type="button"
+                  className="icon-btn"
+                  onClick={() => onEdit(a)}
+                  aria-label={`Edit activity: ${a.description.slice(0, 40)}`}
+                >
                   <Pencil aria-hidden="true" />
                 </button>
-                <button type="button" className="icon-btn danger" onClick={() => onDelete(a)} aria-label={`Delete activity: ${a.description.slice(0, 40)}`}>
+                <button
+                  type="button"
+                  className="icon-btn danger"
+                  onClick={() => onDelete(a)}
+                  aria-label={`Delete activity: ${a.description.slice(0, 40)}`}
+                >
                   <Trash2 aria-hidden="true" />
                 </button>
               </div>

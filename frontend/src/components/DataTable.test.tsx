@@ -95,4 +95,66 @@ describe("DataTable", () => {
     expect(opened).toEqual([3]);
     expect(edited).toEqual([2]);
   });
+
+  it("shows the empty state when there are no records at all", () => {
+    render(<DataTable data={[]} columns={columns} label="Things" empty={<p>No things yet</p>} />);
+    expect(screen.getByText("No things yet")).toBeInTheDocument();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+  });
+
+  it("counts the records, and how many a search shows", async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<DataTable data={rows.slice(0, 1)} columns={columns} label="Things" />);
+    expect(screen.getByText("1 record")).toBeInTheDocument();
+    unmount();
+
+    render(<DataTable data={rows} columns={columns} label="Things" noMatches="No things match." />);
+    expect(screen.getByText("3 records")).toBeInTheDocument();
+    await user.type(screen.getByRole("searchbox", { name: "Search" }), "a");
+    expect(screen.getByText("2 of 3 shown")).toBeInTheDocument();
+    await user.type(screen.getByRole("searchbox", { name: "Search" }), "zzz");
+    expect(screen.getByText("No things match.")).toBeInTheDocument();
+  });
+
+  it("leaves a column marked noSearch out of the search", async () => {
+    const user = userEvent.setup();
+    const withSecretCity = col.columns([
+      col.accessor("name", { header: "Name" }),
+      col.accessor("city", { header: "City", meta: { noSearch: true } }),
+    ]);
+    render(<DataTable data={rows} columns={withSecretCity} label="Things" />);
+    await user.type(screen.getByRole("searchbox", { name: "Search" }), "Boston");
+    expect(screen.getByText("0 of 3 shown")).toBeInTheDocument();
+  });
+
+  it("cuts long text short and keeps the whole of it as a tooltip", () => {
+    const narrow = col.columns([col.accessor("name", { header: "Name", meta: { maxWidth: 80 } })]);
+    render(<DataTable data={rows} columns={narrow} label="Things" />);
+    expect(screen.getByRole("cell", { name: "Northwind" })).toHaveAttribute("title", "Northwind");
+  });
+
+  it("starts sorted when asked, and keys rows by the given id", async () => {
+    const user = userEvent.setup();
+    const opened: number[] = [];
+    render(
+      <DataTable
+        data={rows}
+        columns={columns}
+        label="Things"
+        initialSort={{ id: "value", desc: true }}
+        getRowId={(r) => `thing-${r.id}`}
+        onRowClick={(r) => opened.push(r.id)}
+      />,
+    );
+    expect(names()).toEqual(["acme", "Northwind", "Brightline"]);
+    await user.click(screen.getByText("Brightline"));
+    expect(opened).toEqual([3]);
+  });
+
+  it("shows a heading that can't sort as plain text", () => {
+    const fixed = col.columns([col.accessor("name", { header: "Name", enableSorting: false })]);
+    render(<DataTable data={rows} columns={fixed} label="Things" />);
+    expect(screen.getByRole("columnheader", { name: "Name" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Name/ })).not.toBeInTheDocument();
+  });
 });

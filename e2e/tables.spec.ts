@@ -63,7 +63,9 @@ test("an organization with contacts can't be deleted, and the message says why",
   await page.goto("/organizations");
   await page.getByRole("button", { name: "Delete Northwind Logistics" }).click();
   const dialog = page.getByRole("alertdialog", { name: "Can't delete Northwind Logistics" });
-  await expect(dialog).toContainText("Northwind Logistics has 3 contacts. Move them to another organization or delete them first.");
+  await expect(dialog).toContainText(
+    "Northwind Logistics has 3 contacts. Move them to another organization or delete them first.",
+  );
   await expect(dialog.getByRole("button", { name: "Delete organization" })).toHaveCount(0);
   await dialog.getByRole("button", { name: "OK" }).click();
   await expect(dialog).toBeHidden();
@@ -103,11 +105,16 @@ test("contacts: add, search, sort, filter by status, edit, delete", async ({ pag
   const filters = page.getByRole("group", { name: "Filter by status" });
   await expect(filters.getByRole("button", { name: /All/ })).toContainText("61");
   await expect(filters.getByRole("button", { name: /Leads/ })).toContainText("27");
-  const customers = Number((await filters.getByRole("button", { name: /Customers/ }).textContent())!.replace(/\D/g, ""));
+  const customers = Number(
+    (await filters.getByRole("button", { name: /Customers/ }).textContent())!.replace(/\D/g, ""),
+  );
   await filters.getByRole("button", { name: /Customers/ }).click();
   await expect(filters.getByRole("button", { name: /Customers/ })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("table", { name: "Contacts" }).locator("tbody tr")).toHaveCount(customers);
-  const statuses = await page.getByRole("table", { name: "Contacts" }).locator("tbody td:nth-child(6)").allTextContents();
+  const statuses = await page
+    .getByRole("table", { name: "Contacts" })
+    .locator("tbody td:nth-child(6)")
+    .allTextContents();
   expect(new Set(statuses)).toEqual(new Set(["Customer"]));
   await search.fill("northwind");
   await expect(page.getByRole("table", { name: "Contacts" }).locator("tbody tr")).toHaveCount(2);

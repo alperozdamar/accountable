@@ -1,0 +1,9 @@
+# Prettier formats the frontend and the e2e tests only.
+*
+!frontend/
+!frontend/**
+!e2e/
+!e2e/**
+frontend/dist/
+frontend/coverage/
+frontend/node_modules/

@@ -28,9 +28,7 @@ def exists(conn: Connection, table: Table, record_id: int) -> bool:
 
 def organization_rows(conn: Connection, organization_id: int | None = None) -> list[dict]:
     contact_counts = (
-        select(contacts.c.organization_id, func.count().label("n"))
-        .group_by(contacts.c.organization_id)
-        .subquery()
+        select(contacts.c.organization_id, func.count().label("n")).group_by(contacts.c.organization_id).subquery()
     )
     open_deals = (
         select(
@@ -61,8 +59,9 @@ def organization_rows(conn: Connection, organization_id: int | None = None) -> l
 # --- Contacts ------------------------------------------------------------------------------
 
 
-def contact_rows(conn: Connection, *, status: str | None = None, organization_id: int | None = None,
-                 contact_id: int | None = None) -> list[dict]:
+def contact_rows(
+    conn: Connection, *, status: str | None = None, organization_id: int | None = None, contact_id: int | None = None
+) -> list[dict]:
     stmt = (
         select(contacts, organizations.c.name.label("organization_name"))
         .join(organizations, organizations.c.id == contacts.c.organization_id)
@@ -84,8 +83,15 @@ def _contact_name():
     return (contacts.c.first_name + literal(" ") + contacts.c.last_name).label("contact_name")
 
 
-def deal_rows(conn: Connection, *, stage: str | None = None, organization_id: int | None = None,
-              contact_id: int | None = None, deal_id: int | None = None, order_by=None) -> list[dict]:
+def deal_rows(
+    conn: Connection,
+    *,
+    stage: str | None = None,
+    organization_id: int | None = None,
+    contact_id: int | None = None,
+    deal_id: int | None = None,
+    order_by=None,
+) -> list[dict]:
     stmt = (
         select(deals, organizations.c.name.label("organization_name"), _contact_name())
         .outerjoin(organizations, organizations.c.id == deals.c.organization_id)

@@ -1,6 +1,8 @@
 def test_log_on_contact(known_client, fixed_today):
-    r = known_client.post("/api/activities", json={"type": "call", "description": "Intro call",
-                                                    "contact_id": 2, "follow_up_date": "2026-12-12"})
+    r = known_client.post(
+        "/api/activities",
+        json={"type": "call", "description": "Intro call", "contact_id": 2, "follow_up_date": "2026-12-12"},
+    )
     assert r.status_code == 201
     a = r.json()
     assert a["contact_name"] == "Bob Baker" and a["deal_id"] is None
@@ -10,8 +12,7 @@ def test_log_on_contact(known_client, fixed_today):
 
 
 def test_log_on_deal_also_links_main_contact(known_client):
-    a = known_client.post("/api/activities", json={"type": "email", "description": "Sent pricing",
-                                                    "deal_id": 1}).json()
+    a = known_client.post("/api/activities", json={"type": "email", "description": "Sent pricing", "deal_id": 1}).json()
     assert a["deal_id"] == 1 and a["contact_id"] == 1 and a["deal_name"] == "Acme new"
     assert known_client.get("/api/deals/1").json()["timeline"][0]["id"] == a["id"]
     assert known_client.get("/api/contacts/1").json()["timeline"][0]["id"] == a["id"]
@@ -34,9 +35,16 @@ def test_description_and_type_checked(known_client):
 
 
 def test_edit_and_delete(known_client):
-    r = known_client.put("/api/activities/4", json={"type": "email", "description": "Changed", "contact_id": 2,
-                                                     "occurred_at": "2026-12-08T09:30:00",
-                                                     "follow_up_date": "2026-12-15"})
+    r = known_client.put(
+        "/api/activities/4",
+        json={
+            "type": "email",
+            "description": "Changed",
+            "contact_id": 2,
+            "occurred_at": "2026-12-08T09:30:00",
+            "follow_up_date": "2026-12-15",
+        },
+    )
     assert r.status_code == 200
     assert r.json()["description"] == "Changed" and r.json()["type"] == "email"
     assert r.json()["occurred_at"] == "2026-12-08T09:30:00" and r.json()["follow_up_date"] == "2026-12-15"
@@ -62,8 +70,10 @@ def test_stage_changes_refuse_edit_and_delete(known_client):
 
 def test_timelines_newest_first(known_client):
     for i in range(3):
-        known_client.post("/api/activities", json={"type": "note", "description": f"n{i}", "contact_id": 1,
-                                                    "occurred_at": f"2026-12-0{i + 2}T09:00:00"})
+        known_client.post(
+            "/api/activities",
+            json={"type": "note", "description": f"n{i}", "contact_id": 1, "occurred_at": f"2026-12-0{i + 2}T09:00:00"},
+        )
     times = [a["occurred_at"] for a in known_client.get("/api/contacts/1").json()["timeline"]]
     assert times == sorted(times, reverse=True)
     times = [a["occurred_at"] for a in known_client.get("/api/activities").json()]

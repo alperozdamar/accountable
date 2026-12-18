@@ -2,13 +2,13 @@
 
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi import APIRouter, HTTPException, Response
 from sqlalchemy import Connection, delete, func, insert, select, update
 
 from .. import config
-from ..db import activities, contacts, deals, get_conn, organizations
+from ..db import Conn, activities, contacts, deals, organizations
 from ..queries import deal_row, deal_rows, exists, require, timeline
-from ..rules import USUAL_PROBABILITY, apply_stage_rules, position_between, renumber, stage_change_text
+from ..rules import USUAL_PROBABILITY, apply_stage_rules, position_at_top, position_between, renumber, stage_change_text
 from ..schemas import DealIn, MoveIn, PathId
 
 router = APIRouter(prefix="/deals", tags=["deals"])
@@ -31,8 +31,7 @@ def _top_position(conn: Connection, stage: str, exclude_id: int | None = None) -
     stmt = select(func.min(deals.c.position)).where(deals.c.stage == stage)
     if exclude_id is not None:
         stmt = stmt.where(deals.c.id != exclude_id)
-    top = conn.execute(stmt).scalar_one()
-    return position_between(None, top) if top is not None else position_between(None, None)
+    return position_at_top(conn.execute(stmt).scalar_one())
 
 
 def _log_stage_change(conn: Connection, deal: dict, from_stage: str, to_stage: str, contact_id: int | None) -> None:
@@ -56,12 +55,12 @@ def _log_stage_change(conn: Connection, deal: dict, from_stage: str, to_stage: s
 
 
 @router.get("")
-def list_deals(stage: Stage | None = Query(None), conn: Connection = Depends(get_conn)) -> list[dict]:
+def list_deals(conn: Conn, stage: Stage | None = None) -> list[dict]:
     return deal_rows(conn, stage=stage)
 
 
 @router.post("", status_code=201)
-def add_deal(body: DealIn, conn: Connection = Depends(get_conn)) -> dict:
+def add_deal(body: DealIn, conn: Conn) -> dict:
     _check_links(conn, body.organization_id, body.contact_id)
     values = body.model_dump()
     if values["probability"] is None:
@@ -69,22 +68,22 @@ def add_deal(body: DealIn, conn: Connection = Depends(get_conn)) -> dict:
     stamp = config.now()
     # A new deal goes to the top of its column (R32), and gets no stage-change entry (R27).
     new_id = conn.execute(
-        insert(deals).values(
-            **values, position=_top_position(conn, body.stage), created_at=stamp, updated_at=stamp
-        )
-    ).inserted_primary_key[0]
+        insert(deals)
+        .values(**values, position=_top_position(conn, body.stage), created_at=stamp, updated_at=stamp)
+        .returning(deals.c.id)
+    ).scalar_one()
     return deal_row(conn, new_id)
 
 
 @router.get("/{deal_id}")
-def read_deal(deal_id: PathId, conn: Connection = Depends(get_conn)) -> dict:
+def read_deal(deal_id: PathId, conn: Conn) -> dict:
     row = deal_row(conn, deal_id)
     row["timeline"] = timeline(conn, deal_id=deal_id)
     return row
 
 
 @router.put("/{deal_id}")
-def edit_deal(deal_id: PathId, body: DealIn, conn: Connection = Depends(get_conn)) -> dict:
+def edit_deal(deal_id: PathId, body: DealIn, conn: Conn) -> dict:
     old = require(conn, deals, deal_id, "deal")
     _check_links(conn, body.organization_id, body.contact_id)
     outcome = apply_stage_rules(
@@ -110,18 +109,18 @@ def _neighbour_position(conn: Connection, neighbour_id: int | None, stage: str, 
         return None
     if neighbour_id == deal_id:
         raise HTTPException(422, "A card can't be placed next to itself.")
-    row = conn.execute(
-        select(deals.c.stage, deals.c.position).where(deals.c.id == neighbour_id)
-    ).first()
+    row = conn.execute(select(deals.c.stage, deals.c.position).where(deals.c.id == neighbour_id)).first()
     if row is None or row.stage != stage:
         raise HTTPException(409, "The board has changed since it was loaded. Refresh the page and try again.")
     return row.position
 
 
 def _current_neighbours(conn: Connection, deal: dict) -> tuple[int | None, int | None]:
-    column = conn.execute(
-        select(deals.c.id).where(deals.c.stage == deal["stage"]).order_by(deals.c.position, deals.c.id)
-    ).scalars().all()
+    column = (
+        conn.execute(select(deals.c.id).where(deals.c.stage == deal["stage"]).order_by(deals.c.position, deals.c.id))
+        .scalars()
+        .all()
+    )
     index = column.index(deal["id"])
     above = column[index - 1] if index > 0 else None
     below = column[index + 1] if index + 1 < len(column) else None
@@ -129,7 +128,7 @@ def _current_neighbours(conn: Connection, deal: dict) -> tuple[int | None, int |
 
 
 @router.post("/{deal_id}/move")
-def move_deal(deal_id: PathId, body: MoveIn, conn: Connection = Depends(get_conn)) -> dict:
+def move_deal(deal_id: PathId, body: MoveIn, conn: Conn) -> dict:
     deal = require(conn, deals, deal_id, "deal")
 
     if body.stage == deal["stage"] and (body.above_id, body.below_id) == _current_neighbours(conn, deal):
@@ -143,11 +142,15 @@ def move_deal(deal_id: PathId, body: MoveIn, conn: Connection = Depends(get_conn
     position = position_between(above, below)
     if position is None:
         # Neighbours too close together: renumber the column, then place the card between them.
-        column = conn.execute(
-            select(deals.c.id)
-            .where(deals.c.stage == body.stage, deals.c.id != deal_id)
-            .order_by(deals.c.position, deals.c.id)
-        ).scalars().all()
+        column = (
+            conn.execute(
+                select(deals.c.id)
+                .where(deals.c.stage == body.stage, deals.c.id != deal_id)
+                .order_by(deals.c.position, deals.c.id)
+            )
+            .scalars()
+            .all()
+        )
         fresh = renumber(list(column))
         for other_id, pos in fresh.items():
             conn.execute(update(deals).where(deals.c.id == other_id).values(position=pos))
@@ -170,7 +173,7 @@ def move_deal(deal_id: PathId, body: MoveIn, conn: Connection = Depends(get_conn
 
 
 @router.get("/{deal_id}/delete-impact")
-def deal_delete_impact(deal_id: PathId, conn: Connection = Depends(get_conn)) -> dict:
+def deal_delete_impact(deal_id: PathId, conn: Conn) -> dict:
     require(conn, deals, deal_id, "deal")
     n_activities = conn.execute(
         select(func.count()).select_from(activities).where(activities.c.deal_id == deal_id)
@@ -179,7 +182,7 @@ def deal_delete_impact(deal_id: PathId, conn: Connection = Depends(get_conn)) ->
 
 
 @router.delete("/{deal_id}", status_code=204)
-def delete_deal(deal_id: PathId, conn: Connection = Depends(get_conn)) -> Response:
+def delete_deal(deal_id: PathId, conn: Conn) -> Response:
     require(conn, deals, deal_id, "deal")
     # Activities are kept with no deal (R23); stage changes keep the deal's name (concern 6).
     conn.execute(delete(deals).where(deals.c.id == deal_id))

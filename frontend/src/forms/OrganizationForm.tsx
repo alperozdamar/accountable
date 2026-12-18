@@ -66,7 +66,13 @@ function OrganizationForm({ organization, onClose, onSaved }: Omit<Props, "open"
   });
 
   return (
-    <PanelForm onSubmit={onSubmit} onCancel={onClose} saving={save.isPending} saveLabel={organization ? "Save" : "Add organization"} error={formError}>
+    <PanelForm
+      onSubmit={onSubmit}
+      onCancel={onClose}
+      saving={save.isPending}
+      saveLabel={organization ? "Save" : "Add organization"}
+      error={formError}
+    >
       <Field label="Name" error={errors.name?.message}>
         <input type="text" autoComplete="organization" {...register("name")} />
       </Field>

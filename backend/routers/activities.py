@@ -1,10 +1,12 @@
 """Activities: log, edit, delete and mark follow-ups done (R34 to R37)."""
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from typing import Annotated
+
+from fastapi import APIRouter, HTTPException, Query, Response
 from sqlalchemy import Connection, delete, insert, select, update
 
 from .. import config
-from ..db import activities, contacts, deals, get_conn
+from ..db import Conn, activities, contacts, deals
 from ..queries import activity_row, activity_rows, exists, require
 from ..schemas import ActivityIn, DoneIn, PathId
 
@@ -34,9 +36,9 @@ def _editable(conn: Connection, activity_id: int) -> dict:
 
 @router.get("")
 def list_activities(
-    contact_id: int | None = Query(None, ge=1),
-    deal_id: int | None = Query(None, ge=1),
-    conn: Connection = Depends(get_conn),
+    conn: Conn,
+    contact_id: Annotated[int | None, Query(ge=1)] = None,
+    deal_id: Annotated[int | None, Query(ge=1)] = None,
 ) -> list[dict]:
     where = []
     if contact_id is not None:
@@ -47,7 +49,7 @@ def list_activities(
 
 
 @router.post("", status_code=201)
-def log_activity(body: ActivityIn, conn: Connection = Depends(get_conn)) -> dict:
+def log_activity(body: ActivityIn, conn: Conn) -> dict:
     if body.contact_id is None and body.deal_id is None:
         raise HTTPException(422, "contact_id: Choose a contact or a deal for this activity.")
     contact_id, deal_id = _links(conn, body)
@@ -60,12 +62,12 @@ def log_activity(body: ActivityIn, conn: Connection = Depends(get_conn)) -> dict
         created_at=stamp,
         updated_at=stamp,
     )
-    new_id = conn.execute(insert(activities).values(**values)).inserted_primary_key[0]
+    new_id = conn.execute(insert(activities).values(**values).returning(activities.c.id)).scalar_one()
     return activity_row(conn, new_id)
 
 
 @router.put("/{activity_id}")
-def edit_activity(activity_id: PathId, body: ActivityIn, conn: Connection = Depends(get_conn)) -> dict:
+def edit_activity(activity_id: PathId, body: ActivityIn, conn: Conn) -> dict:
     old = _editable(conn, activity_id)
     contact_id, deal_id = _links(conn, body)
     values = body.model_dump()
@@ -80,14 +82,14 @@ def edit_activity(activity_id: PathId, body: ActivityIn, conn: Connection = Depe
 
 
 @router.delete("/{activity_id}", status_code=204)
-def delete_activity(activity_id: PathId, conn: Connection = Depends(get_conn)) -> Response:
+def delete_activity(activity_id: PathId, conn: Conn) -> Response:
     _editable(conn, activity_id)
     conn.execute(delete(activities).where(activities.c.id == activity_id))
     return Response(status_code=204)
 
 
 @router.post("/{activity_id}/done")
-def mark_done(activity_id: PathId, body: DoneIn, conn: Connection = Depends(get_conn)) -> dict:
+def mark_done(activity_id: PathId, body: DoneIn, conn: Conn) -> dict:
     row = require(conn, activities, activity_id, "activity")
     if row["follow_up_date"] is None:
         raise HTTPException(409, "This activity has no follow-up to mark done.")

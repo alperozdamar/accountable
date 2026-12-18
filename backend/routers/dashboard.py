@@ -1,14 +1,13 @@
 """GET /dashboard."""
 
-from fastapi import APIRouter, Depends
-from sqlalchemy import Connection
+from fastapi import APIRouter
 
 from .. import dashboard as figures
-from ..db import get_conn
+from ..db import Conn
 
 router = APIRouter(tags=["dashboard"])
 
 
 @router.get("/dashboard")
-def dashboard(conn: Connection = Depends(get_conn)) -> dict:
+def dashboard(conn: Conn) -> dict:
     return figures.build(conn)

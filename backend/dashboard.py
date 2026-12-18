@@ -54,11 +54,13 @@ def build(conn: Connection) -> dict:
     monthly = []
     for year, month in months:
         in_month = [d for d in won if (d["close_date"].year, d["close_date"].month) == (year, month)]
-        monthly.append({
-            "month": f"{year:04d}-{month:02d}",
-            "won_value": sum(d["value"] for d in in_month),
-            "won_count": len(in_month),
-        })
+        monthly.append(
+            {
+                "month": f"{year:04d}-{month:02d}",
+                "won_value": sum(d["value"] for d in in_month),
+                "won_count": len(in_month),
+            }
+        )
 
     # Concern 5: a deal counts at its stage and every open stage before it; Lost is left out.
     rank = {stage: i for i, stage in enumerate(FUNNEL_STAGES)}
@@ -66,32 +68,40 @@ def build(conn: Connection) -> dict:
     funnel = []
     for stage in FUNNEL_STAGES:
         reached = [d for d in reaching if rank[d["stage"]] >= rank[stage]]
-        funnel.append({
-            "stage": stage,
-            "label": STAGE_LABELS[stage],
-            "count": len(reached),
-            "value": sum(d["value"] for d in reached),
-        })
+        funnel.append(
+            {
+                "stage": stage,
+                "label": STAGE_LABELS[stage],
+                "count": len(reached),
+                "value": sum(d["value"] for d in reached),
+            }
+        )
 
     open_by_stage = []
     for stage in OPEN_STAGES:
         in_stage = [d for d in open_deals if d["stage"] == stage]
-        open_by_stage.append({
-            "stage": stage,
-            "label": STAGE_LABELS[stage],
-            "usual_probability": USUAL_PROBABILITY[stage],
-            "count": len(in_stage),
-            "value": sum(d["value"] for d in in_stage),
-            "expected_revenue": sum(expected_revenue(d["value"], d["probability"]) for d in in_stage),
-        })
+        open_by_stage.append(
+            {
+                "stage": stage,
+                "label": STAGE_LABELS[stage],
+                "usual_probability": USUAL_PROBABILITY[stage],
+                "count": len(in_stage),
+                "value": sum(d["value"] for d in in_stage),
+                "expected_revenue": sum(expected_revenue(d["value"], d["probability"]) for d in in_stage),
+            }
+        )
 
     pending = (activities.c.follow_up_date.is_not(None), activities.c.follow_up_done.is_(False))
     overdue = activity_rows(
-        conn, *pending, activities.c.follow_up_date < today,
+        conn,
+        *pending,
+        activities.c.follow_up_date < today,
         order_by=[activities.c.follow_up_date, activities.c.occurred_at, activities.c.id],
     )
     upcoming = activity_rows(
-        conn, *pending, activities.c.follow_up_date >= today,
+        conn,
+        *pending,
+        activities.c.follow_up_date >= today,
         activities.c.follow_up_date <= today + timedelta(days=FOLLOW_UP_DAYS),
         order_by=[activities.c.follow_up_date, activities.c.occurred_at, activities.c.id],
     )

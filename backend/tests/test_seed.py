@@ -34,16 +34,18 @@ def test_variety(engine):
     seed(engine)
     assert len({o["industry"] for o in _rows(engine, organizations)}) >= 6
     assert {c["status"] for c in _rows(engine, contacts)} == {"lead", "qualified", "customer"}
-    assert {d["stage"] for d in _rows(engine, deals)} == {
-        "new", "qualified", "proposal", "negotiation", "won", "lost"}
+    assert {d["stage"] for d in _rows(engine, deals)} == {"new", "qualified", "proposal", "negotiation", "won", "lost"}
     values = [d["value"] for d in _rows(engine, deals)]
     assert sum(5000 <= v <= 250000 for v in values) / len(values) > 0.9
 
 
 def test_won_and_lost_every_month(engine, fixed_today):
     seed(engine)
-    closed = [(d["stage"], (d["close_date"].year, d["close_date"].month)) for d in _rows(engine, deals)
-              if d["stage"] in ("won", "lost")]
+    closed = [
+        (d["stage"], (d["close_date"].year, d["close_date"].month))
+        for d in _rows(engine, deals)
+        if d["stage"] in ("won", "lost")
+    ]
     for n in range(12):
         month = _months_back(fixed_today, n)
         assert ("won", month) in closed, f"no Won deal in {month}"
@@ -121,6 +123,9 @@ def test_dates_follow_the_day_it_runs(fixed_today):
     later = fixed_today + timedelta(days=200)
     config.fix_today(later)
     rows = build(later, config.now())
-    late = [d for d in rows["deals"] if d["stage"] in ("new", "qualified", "proposal", "negotiation")
-            and d["close_date"] < later]
+    late = [
+        d
+        for d in rows["deals"]
+        if d["stage"] in ("new", "qualified", "proposal", "negotiation") and d["close_date"] < later
+    ]
     assert len(late) >= 4

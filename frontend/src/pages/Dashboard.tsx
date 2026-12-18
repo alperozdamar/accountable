@@ -142,7 +142,12 @@ export function Dashboard() {
             Revenue won <small>by month, last 12 months</small>
           </h2>
           <div className="chart" data-testid="revenue-chart">
-            <ComposedChart responsive style={{ width: "100%", height: "100%" }} data={series} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
+            <ComposedChart
+              responsive
+              style={{ width: "100%", height: "100%" }}
+              data={series}
+              margin={{ top: 8, right: 12, bottom: 0, left: 0 }}
+            >
               <defs>
                 <linearGradient id="revenue-fill" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor="#06d6a0" stopOpacity={0.28} />
@@ -161,7 +166,14 @@ export function Dashboard() {
                 width={56}
               />
               <Tooltip content={MoneyTooltip} cursor={{ stroke: "#cdd8db" }} />
-              <Area type="linear" dataKey="revenue" stroke="none" fill="url(#revenue-fill)" isAnimationActive={false} tooltipType="none" />
+              <Area
+                type="linear"
+                dataKey="revenue"
+                stroke="none"
+                fill="url(#revenue-fill)"
+                isAnimationActive={false}
+                tooltipType="none"
+              />
               <Line
                 type="linear"
                 dataKey="revenue"
@@ -179,7 +191,12 @@ export function Dashboard() {
             Deals won <small>by month</small>
           </h2>
           <div className="chart" data-testid="deals-chart">
-            <BarChart responsive style={{ width: "100%", height: "100%" }} data={series} margin={{ top: 8, right: 8, bottom: 0, left: -18 }}>
+            <BarChart
+              responsive
+              style={{ width: "100%", height: "100%" }}
+              data={series}
+              margin={{ top: 8, right: 8, bottom: 0, left: -18 }}
+            >
               <CartesianGrid vertical={false} stroke="#e3eaec" />
               <XAxis dataKey="label" tick={AXIS} tickLine={false} axisLine={false} />
               <YAxis allowDecimals={false} domain={[0, dealTicksMax]} tick={AXIS} tickLine={false} axisLine={false} />
@@ -234,7 +251,10 @@ export function Dashboard() {
       <div className="grid two even">
         <section className="panel" aria-labelledby="followups-heading">
           <h2 id="followups-heading">
-            Follow-ups <small>{overdue.length} overdue, {upcoming.length} coming up</small>
+            Follow-ups{" "}
+            <small>
+              {overdue.length} overdue, {upcoming.length} coming up
+            </small>
           </h2>
           {overdue.length + upcoming.length === 0 ? (
             <EmptyState small message="No follow-ups due in the next 14 days." />

@@ -4,8 +4,10 @@ from backend.db import deals, make_engine
 
 
 def test_add_read_list_edit(client):
-    r = client.post("/api/organizations", json={"name": "  Acme  ", "website": "https://acme.test",
-                                                 "industry": "Software", "notes": "Hello"})
+    r = client.post(
+        "/api/organizations",
+        json={"name": "  Acme  ", "website": "https://acme.test", "industry": "Software", "notes": "Hello"},
+    )
     assert r.status_code == 201
     org = r.json()
     assert org["name"] == "Acme"
@@ -22,8 +24,16 @@ def test_add_read_list_edit(client):
 
 def test_list_with_counts(known_client):
     rows = {o["name"]: o for o in known_client.get("/api/organizations").json()}
-    assert (rows["Acme Corp"]["contact_count"], rows["Acme Corp"]["open_deal_count"], rows["Acme Corp"]["open_value"]) == (2, 2, 30000)
-    assert (rows["Beta Health"]["contact_count"], rows["Beta Health"]["open_deal_count"], rows["Beta Health"]["open_value"]) == (1, 1, 40000)
+    assert (
+        rows["Acme Corp"]["contact_count"],
+        rows["Acme Corp"]["open_deal_count"],
+        rows["Acme Corp"]["open_value"],
+    ) == (2, 2, 30000)
+    assert (
+        rows["Beta Health"]["contact_count"],
+        rows["Beta Health"]["open_deal_count"],
+        rows["Beta Health"]["open_value"],
+    ) == (1, 1, 40000)
     assert (rows["Gamma Empty"]["contact_count"], rows["Gamma Empty"]["open_deal_count"]) == (0, 0)
 
 
@@ -85,8 +95,11 @@ def test_delete_without_contacts_keeps_deals(known_client, db_file):
 
 
 def test_unknown_id_404(client):
-    for method, path in [("get", "/api/organizations/99"), ("delete", "/api/organizations/99"),
-                         ("get", "/api/organizations/99/delete-impact")]:
+    for method, path in [
+        ("get", "/api/organizations/99"),
+        ("delete", "/api/organizations/99"),
+        ("get", "/api/organizations/99/delete-impact"),
+    ]:
         r = getattr(client, method)(path)
         assert r.status_code == 404 and r.json()["detail"]
     assert client.put("/api/organizations/99", json={"name": "X"}).status_code == 404

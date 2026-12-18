@@ -2,6 +2,7 @@
 // (R14, R19, R23). The numbers come from the API's delete-impact.
 import { useState } from "react";
 import { useDeleteImpact, useDeleteRecord, type RecordKind } from "../api/hooks";
+import type { DeleteImpact } from "../api/types";
 import { plural } from "../lib/format";
 import { ConfirmDialog } from "./ConfirmDialog";
 
@@ -12,6 +13,20 @@ interface Props {
   record: { id: number; name: string } | null;
   onClose: () => void;
   onDeleted?: () => void;
+}
+
+/** What happens to the linked records, one line each. */
+function effectsOf(kind: RecordKind, data: DeleteImpact): string[] {
+  const deals = plural(data.deals ?? 0, "deal");
+  const activities = plural(data.activities ?? 0, "activity", "activities");
+  switch (kind) {
+    case "organizations":
+      return [`${deals} will be kept, with no organization.`];
+    case "contacts":
+      return [`${deals} will be kept, with no main contact.`, `${activities} will be kept, with no contact.`];
+    case "deals":
+      return [`${activities} will be kept, with no deal.`];
+  }
 }
 
 export function DeleteRecordDialog({ kind, record, onClose, onDeleted }: Props) {
@@ -37,15 +52,7 @@ export function DeleteRecordDialog({ kind, record, onClose, onDeleted }: Props) 
     );
   }
 
-  const effects: string[] = [];
-  if (data) {
-    if (kind === "organizations") effects.push(`${plural(data.deals ?? 0, "deal")} will be kept, with no organization.`);
-    if (kind === "contacts") {
-      effects.push(`${plural(data.deals ?? 0, "deal")} will be kept, with no main contact.`);
-      effects.push(`${plural(data.activities ?? 0, "activity", "activities")} will be kept, with no contact.`);
-    }
-    if (kind === "deals") effects.push(`${plural(data.activities ?? 0, "activity", "activities")} will be kept, with no deal.`);
-  }
+  const effects = data ? effectsOf(kind, data) : [];
 
   return (
     <ConfirmDialog

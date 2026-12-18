@@ -7,7 +7,12 @@ TODAY = date(2026, 12, 9)
 
 def test_usual_probabilities():
     assert rules.USUAL_PROBABILITY == {
-        "new": 10, "qualified": 25, "proposal": 50, "negotiation": 75, "won": 100, "lost": 0,
+        "new": 10,
+        "qualified": 25,
+        "proposal": 50,
+        "negotiation": 75,
+        "won": 100,
+        "lost": 0,
     }
 
 
@@ -22,41 +27,77 @@ def test_late_rule():
 
 
 def test_stage_change_takes_usual_probability():
-    out = rules.apply_stage_rules(old_stage="new", new_stage="proposal", old_probability=10,
-                                  new_probability=None, close_date=date(2027, 1, 1), today=TODAY)
+    out = rules.apply_stage_rules(
+        old_stage="new",
+        new_stage="proposal",
+        old_probability=10,
+        new_probability=None,
+        close_date=date(2027, 1, 1),
+        today=TODAY,
+    )
     assert out.probability == 50
     assert out.close_date == date(2027, 1, 1)
 
 
 def test_stage_change_keeps_probability_changed_in_same_save():
-    out = rules.apply_stage_rules(old_stage="new", new_stage="proposal", old_probability=10,
-                                  new_probability=60, close_date=date(2027, 1, 1), today=TODAY)
+    out = rules.apply_stage_rules(
+        old_stage="new",
+        new_stage="proposal",
+        old_probability=10,
+        new_probability=60,
+        close_date=date(2027, 1, 1),
+        today=TODAY,
+    )
     assert out.probability == 60
 
 
 def test_stage_change_ignores_unchanged_hand_set_probability():
-    out = rules.apply_stage_rules(old_stage="new", new_stage="proposal", old_probability=33,
-                                  new_probability=33, close_date=date(2027, 1, 1), today=TODAY)
+    out = rules.apply_stage_rules(
+        old_stage="new",
+        new_stage="proposal",
+        old_probability=33,
+        new_probability=33,
+        close_date=date(2027, 1, 1),
+        today=TODAY,
+    )
     assert out.probability == 50
 
 
 def test_same_stage_keeps_hand_set_probability():
-    out = rules.apply_stage_rules(old_stage="proposal", new_stage="proposal", old_probability=50,
-                                  new_probability=65, close_date=date(2027, 1, 1), today=TODAY)
+    out = rules.apply_stage_rules(
+        old_stage="proposal",
+        new_stage="proposal",
+        old_probability=50,
+        new_probability=65,
+        close_date=date(2027, 1, 1),
+        today=TODAY,
+    )
     assert out.probability == 65
 
 
 def test_won_and_lost_set_close_date_to_today():
     for stage in ("won", "lost"):
-        out = rules.apply_stage_rules(old_stage="negotiation", new_stage=stage, old_probability=75,
-                                      new_probability=None, close_date=date(2027, 3, 1), today=TODAY)
+        out = rules.apply_stage_rules(
+            old_stage="negotiation",
+            new_stage=stage,
+            old_probability=75,
+            new_probability=None,
+            close_date=date(2027, 3, 1),
+            today=TODAY,
+        )
         assert out.close_date == TODAY
         assert out.probability == rules.USUAL_PROBABILITY[stage]
 
 
 def test_leaving_won_keeps_close_date():
-    out = rules.apply_stage_rules(old_stage="won", new_stage="negotiation", old_probability=100,
-                                  new_probability=None, close_date=date(2026, 11, 1), today=TODAY)
+    out = rules.apply_stage_rules(
+        old_stage="won",
+        new_stage="negotiation",
+        old_probability=100,
+        new_probability=None,
+        close_date=date(2026, 11, 1),
+        today=TODAY,
+    )
     assert out.close_date == date(2026, 11, 1)
     assert out.probability == 75
     assert rules.is_late("negotiation", out.close_date, TODAY)
@@ -71,8 +112,10 @@ def test_position_between_neighbours():
 
 
 def test_position_at_top_and_bottom():
-    assert rules.position_between(None, 1000) < 1000
-    assert rules.position_between(3000, None) > 3000
+    top = rules.position_between(None, 1000)
+    bottom = rules.position_between(3000, None)
+    assert top is not None and top < 1000
+    assert bottom is not None and bottom > 3000
 
 
 def test_position_in_empty_column():

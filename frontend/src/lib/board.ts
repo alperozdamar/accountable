@@ -73,7 +73,11 @@ export function moveCard(board: Board, dealId: number, toStage: Stage, toIndex: 
   const targetDeals = [...others.slice(0, index), moved, ...others.slice(index)];
   const columns = board.columns.map((column) => {
     if (column.stage === toStage) return withTotals(column, targetDeals);
-    if (column.stage === from.stage) return withTotals(column, column.deals.filter((d) => d.id !== dealId));
+    if (column.stage === from.stage)
+      return withTotals(
+        column,
+        column.deals.filter((d) => d.id !== dealId),
+      );
     return column;
   });
 

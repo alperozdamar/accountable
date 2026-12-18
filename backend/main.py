@@ -41,53 +41,37 @@ def _validation_message(exc: RequestValidationError) -> str:
     return "; ".join(messages) or "The request isn't valid."
 
 
-def create_app(db_file: Path | None = None, seed_if_empty: bool = True) -> FastAPI:
-    @asynccontextmanager
-    async def lifespan(app: FastAPI):
-        engine = make_engine(db_file)
-        migrate(engine)
-        if seed_if_empty and not has_data(engine):
-            from .seed import seed
+async def limit_body_size(request: Request, call_next):
+    """Refuse a request body over MAX_BODY_BYTES before it is read."""
+    length = request.headers.get("content-length")
+    if length is not None:
+        try:
+            too_big = int(length) > MAX_BODY_BYTES
+        except ValueError:
+            return JSONResponse({"detail": "The Content-Length header isn't a number."}, status_code=400)
+        if too_big:
+            return JSONResponse({"detail": "The request is too large."}, status_code=413)
+    elif request.method in ("POST", "PUT", "PATCH"):
+        body = await request.body()
+        if len(body) > MAX_BODY_BYTES:
+            return JSONResponse({"detail": "The request is too large."}, status_code=413)
+    return await call_next(request)
 
-            seed(engine)
-        app.state.engine = engine
-        yield
-        engine.dispose()
 
-    app = FastAPI(title="Accountable", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+async def on_validation_error(_request: Request, exc: RequestValidationError) -> JSONResponse:
+    return JSONResponse({"detail": _validation_message(exc)}, status_code=422)
 
-    @app.middleware("http")
-    async def limit_body_size(request: Request, call_next):
-        length = request.headers.get("content-length")
-        if length is not None:
-            try:
-                too_big = int(length) > MAX_BODY_BYTES
-            except ValueError:
-                return JSONResponse({"detail": "The Content-Length header isn't a number."}, status_code=400)
-            if too_big:
-                return JSONResponse({"detail": "The request is too large."}, status_code=413)
-        elif request.method in ("POST", "PUT", "PATCH"):
-            body = await request.body()
-            if len(body) > MAX_BODY_BYTES:
-                return JSONResponse({"detail": "The request is too large."}, status_code=413)
-        return await call_next(request)
 
-    # Added last, so it runs first: a request for another host gets a 400 and nothing else.
-    app.add_middleware(TrustedHostMiddleware, allowed_hosts=list(ALLOWED_HOSTS))
+async def on_http_error(_request: Request, exc: StarletteHTTPException) -> JSONResponse:
+    detail = exc.detail if isinstance(exc.detail, str) else "Something went wrong with that request."
+    if exc.status_code == 404 and detail == "Not Found":
+        detail = "Not found."
+    if exc.status_code == 405:
+        detail = "That method isn't allowed here."
+    return JSONResponse({"detail": detail}, status_code=exc.status_code, headers=exc.headers)
 
-    @app.exception_handler(RequestValidationError)
-    async def on_validation_error(_request: Request, exc: RequestValidationError):
-        return JSONResponse({"detail": _validation_message(exc)}, status_code=422)
 
-    @app.exception_handler(StarletteHTTPException)
-    async def on_http_error(_request: Request, exc: StarletteHTTPException):
-        detail = exc.detail if isinstance(exc.detail, str) else "Something went wrong with that request."
-        if exc.status_code == 404 and detail == "Not Found":
-            detail = "Not found."
-        if exc.status_code == 405:
-            detail = "That method isn't allowed here."
-        return JSONResponse({"detail": detail}, status_code=exc.status_code, headers=exc.headers)
-
+def _api_router() -> APIRouter:
     api = APIRouter(prefix="/api")
 
     @api.get("/health")
@@ -107,7 +91,29 @@ def create_app(db_file: Path | None = None, seed_if_empty: bool = True) -> FastA
 
             return seed(request.app.state.engine)
 
-    app.include_router(api)
+    return api
+
+
+def create_app(db_file: Path | None = None, seed_if_empty: bool = True) -> FastAPI:
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        engine = make_engine(db_file)
+        migrate(engine)
+        if seed_if_empty and not has_data(engine):
+            from .seed import seed
+
+            seed(engine)
+        app.state.engine = engine
+        yield
+        engine.dispose()
+
+    app = FastAPI(title="Accountable", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+    app.middleware("http")(limit_body_size)
+    # Added last, so it runs first: a request for another host gets a 400 and nothing else.
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=list(ALLOWED_HOSTS))
+    app.exception_handler(RequestValidationError)(on_validation_error)
+    app.exception_handler(StarletteHTTPException)(on_http_error)
+    app.include_router(_api_router())
     return app
 
 

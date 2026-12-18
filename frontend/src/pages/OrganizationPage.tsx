@@ -19,9 +19,13 @@ export function OrganizationPage() {
   const [panel, setPanel] = useState<"edit" | "contact" | "deal" | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  if (!org) return <RecordStatus error={error} noun="organization" back={{ to: "/organizations", label: "Back to organizations" }} />;
+  if (!org)
+    return (
+      <RecordStatus error={error} noun="organization" back={{ to: "/organizations", label: "Back to organizations" }} />
+    );
 
-  const website = org.website && /^https?:\/\//i.test(org.website) ? org.website : org.website ? `https://${org.website}` : "";
+  const website =
+    org.website && /^https?:\/\//i.test(org.website) ? org.website : org.website ? `https://${org.website}` : "";
 
   return (
     <>

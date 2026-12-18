@@ -1,5 +1,6 @@
-from backend.dashboard import months_ending
 from datetime import date
+
+from backend.dashboard import months_ending
 
 
 def _dash(client):
@@ -44,8 +45,12 @@ def test_funnel(known_client):
 
 def test_open_by_stage(known_client):
     rows = {r["stage"]: (r["count"], r["value"], r["expected_revenue"]) for r in _dash(known_client)["open_by_stage"]}
-    assert rows == {"new": (1, 10000, 1000), "qualified": (0, 0, 0), "proposal": (1, 20000, 10000),
-                    "negotiation": (1, 40000, 30000)}
+    assert rows == {
+        "new": (1, 10000, 1000),
+        "qualified": (0, 0, 0),
+        "proposal": (1, 20000, 10000),
+        "negotiation": (1, 40000, 30000),
+    }
 
 
 def test_recent_activity(known_client):
@@ -78,8 +83,10 @@ def test_figures_follow_changes(known_client):
     assert d["recent_activity"][0]["description"] == "Moved from Negotiation to Won"
     known_client.post("/api/activities/1/done", json={"done": True})
     assert [a["id"] for a in _dash(known_client)["follow_ups"]["overdue"]] == [2]
-    known_client.post("/api/activities", json={"type": "call", "description": "Call back", "contact_id": 2,
-                                                "follow_up_date": "2026-12-10"})
+    known_client.post(
+        "/api/activities",
+        json={"type": "call", "description": "Call back", "contact_id": 2, "follow_up_date": "2026-12-10"},
+    )
     assert len(_dash(known_client)["follow_ups"]["upcoming"]) == 3
 
 

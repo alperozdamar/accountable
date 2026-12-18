@@ -105,17 +105,25 @@ def apply_stage_rules(
     return StageOutcome(probability, close_date)
 
 
+def position_at_top(top: float | None) -> float:
+    """A position above the column's top card, or the first one in an empty column."""
+    return POSITION_STEP if top is None else top - POSITION_STEP
+
+
+def position_at_bottom(bottom: float | None) -> float:
+    """A position below the column's bottom card, or the first one in an empty column."""
+    return POSITION_STEP if bottom is None else bottom + POSITION_STEP
+
+
 def position_between(above: float | None, below: float | None) -> float | None:
     """A position for a card dropped between two neighbours (positions grow downwards).
 
     Returns None when the neighbours are too close and the column must be renumbered first.
     """
-    if above is None and below is None:
-        return POSITION_STEP
     if above is None:
-        return below - POSITION_STEP
+        return position_at_top(below)
     if below is None:
-        return above + POSITION_STEP
+        return position_at_bottom(above)
     if below - above < MIN_GAP * 2:
         return None
     return (above + below) / 2

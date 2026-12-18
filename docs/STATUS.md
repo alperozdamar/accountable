@@ -1,12 +1,17 @@
 # Status
 
-The MVP is built, reviewed and merged into `main`. Its intent and plan are in `docs/changes/mvp/`. All tests pass: 224 pytest, 31 Vitest, 21 Playwright.
+The MVP is built, reviewed and merged into `main`. Its intent and plan are in `docs/changes/mvp/`. All tests pass: 224 pytest, 254 Vitest, 21 Playwright.
 
 Working on the harness, on branch `harness`.
 
 - **Docs reorganized:** `docs/spec.md` now describes the whole product as it stands, including what changed after the MVP's spec (R49 to R56: the Deals stage filter, moving a contact, organizations on dashboard entries, and the security rules). Each change gets a folder `docs/changes/<branch name>/` with its own `intent.md` and `plan.md`. No code changed.
 - **Coding standards:** `docs/STANDARDS.md` is yours. `AGENTS.md` points to it, and `docs/REVIEW.md` has a pass that checks each change against it.
-- **Next:** the checks (`npm run check`).
+- **Checks:** `npm run check` runs Prettier, ESLint (recommended TypeScript, React Hooks and accessibility rules), ruff format and ruff check, a complexity limit of 15 per function, tsc and ty, gitleaks over the files and the git history, and every test with at least 80% unit test coverage. `npm run check:quick` skips the end-to-end tests, and `npm run format` fixes formatting. Coverage now: backend 95.6% (with branches), frontend 98.5% statements and 95.7% branches.
+  - TypeScript went from 7.0 back to 6.0.3: typescript-eslint needs TypeScript's JavaScript API, which 7.0 (the Go compiler) doesn't have yet.
+  - Fixes the checks asked for, with no change in behavior: FastAPI dependencies as `Annotated` types, new rows' ids read with `RETURNING`, the seed and `create_app` split into smaller functions (the seed's output is byte-for-byte the same), the forms' starting values and save payloads pulled out of the components, `useWatch` instead of `watch`, and the focus-return hook reading its refs in a layout effect.
+  - Frontend unit tests went from 31 to 254. A shared harness in `frontend/src/test/` (a fake API, sample data, `renderAt(path)`) opens the real screens.
+- **Found while testing, not fixed yet:** the delete dialog's button reads "Deleting" while it is still checking linked records, and stays that way if that check fails, with no retry. The pipeline's "Add deal in Qualified" button may lose the space before "in" for some screen readers.
+- **Next:** the rest of Day 4.
 
 ## Setup (once)
 

@@ -3,7 +3,9 @@ import { apiGet, drag, expect, isoDay, keyboardMove, reseed, test } from "./fixt
 test.beforeEach(reseed);
 
 const order = (page: import("@playwright/test").Page, stage: string) =>
-  page.locator(`[data-stage="${stage}"] .cards .card`).evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.dealId));
+  page
+    .locator(`[data-stage="${stage}"] .cards .card`)
+    .evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.dealId));
 
 test("dragging a card to another column changes its stage and probability, totals first", async ({ page }) => {
   await page.goto("/pipeline");
@@ -33,7 +35,9 @@ test("dragging a card to another column changes its stage and probability, total
   const reply = page.waitForResponse("**/api/deals/1/move");
   release();
   await reply;
-  await expect.poll(async () => (await apiGet<{ stage: string; probability: number }>("/deals/1")).probability).toBe(25);
+  await expect
+    .poll(async () => (await apiGet<{ stage: string; probability: number }>("/deals/1")).probability)
+    .toBe(25);
 
   await page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "Deals", exact: true }).click();
   await page.getByRole("searchbox", { name: "Search deals" }).fill("campus analytics");

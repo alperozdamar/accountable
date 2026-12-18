@@ -3,7 +3,15 @@ import { ApiError } from "../api/client";
 import { PageHeader } from "./PageHeader";
 
 /** Loading and "not found" states for a record page. */
-export function RecordStatus({ error, noun, back }: { error: Error | null; noun: string; back: { to: string; label: string } }) {
+export function RecordStatus({
+  error,
+  noun,
+  back,
+}: {
+  error: Error | null;
+  noun: string;
+  back: { to: string; label: string };
+}) {
   if (!error) return <p className="loading">Loading</p>;
   const missing = error instanceof ApiError && error.status === 404;
   return (

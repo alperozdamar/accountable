@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 
 /**
  * Remember what had focus when a dialog opened, and put focus back there when it closes.
@@ -7,10 +7,12 @@ import { useRef } from "react";
 export function useReturnFocus(open: boolean) {
   const opener = useRef<HTMLElement | null>(null);
   const wasOpen = useRef(false);
-  if (open && !wasOpen.current && typeof document !== "undefined") {
-    opener.current = document.activeElement as HTMLElement | null;
-  }
-  wasOpen.current = open;
+  // A layout effect runs before Radix moves focus into the dialog, so this still sees the opener.
+  // wasOpen keeps StrictMode's second run from replacing it with the dialog's own button.
+  useLayoutEffect(() => {
+    if (open && !wasOpen.current) opener.current = document.activeElement as HTMLElement | null;
+    wasOpen.current = open;
+  }, [open]);
   return (event: Event) => {
     const el = opener.current;
     if (el && el.isConnected && el !== document.body) {

@@ -26,7 +26,11 @@ export const dealColumns = col.columns([
     meta: { maxWidth: 128 },
     cell: (c) =>
       c.row.original.organization_id ? (
-        <Link className="cell-link" to={`/organizations/${c.row.original.organization_id}`} onClick={(e) => e.stopPropagation()}>
+        <Link
+          className="cell-link"
+          to={`/organizations/${c.row.original.organization_id}`}
+          onClick={(e) => e.stopPropagation()}
+        >
           {c.getValue()}
         </Link>
       ) : (
@@ -53,7 +57,11 @@ export const dealColumns = col.columns([
     sortFn: (a, b) => STAGES.indexOf(a.original.stage) - STAGES.indexOf(b.original.stage),
   }),
   col.accessor("value", { header: "Value", cell: (c) => money(c.getValue()), meta: { numeric: true, noSearch: true } }),
-  col.accessor("probability", { header: "Probability", cell: (c) => `${c.getValue()}%`, meta: { numeric: true, noSearch: true } }),
+  col.accessor("probability", {
+    header: "Probability",
+    cell: (c) => `${c.getValue()}%`,
+    meta: { numeric: true, noSearch: true },
+  }),
   col.accessor("expected_revenue", {
     header: "Expected revenue",
     cell: (c) => money(c.getValue()),
@@ -78,7 +86,9 @@ export function Deals() {
   const { data, isLoading, error } = useDeals();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const stage = (STAGES as readonly string[]).includes(params.get("stage") ?? "") ? (params.get("stage") as Stage) : null;
+  const stage = (STAGES as readonly string[]).includes(params.get("stage") ?? "")
+    ? (params.get("stage") as Stage)
+    : null;
   const [editing, setEditing] = useState<{ deal: Deal | null } | null>(null);
   const [deleting, setDeleting] = useState<Deal | null>(null);
 
@@ -91,7 +101,12 @@ export function Deals() {
         All <span className="count">{all.length}</span>
       </button>
       {STAGES.map((s) => (
-        <button key={s} type="button" aria-pressed={stage === s} onClick={() => setParams({ stage: s }, { replace: true })}>
+        <button
+          key={s}
+          type="button"
+          aria-pressed={stage === s}
+          onClick={() => setParams({ stage: s }, { replace: true })}
+        >
           {STAGE_LABELS[s]} <span className="count">{all.filter((d) => d.stage === s).length}</span>
         </button>
       ))}
@@ -121,7 +136,9 @@ export function Deals() {
             getRowId={(d) => String(d.id)}
             onRowClick={(d) => navigate(`/deals/${d.id}`)}
             toolbar={filter}
-            rowActions={(d) => <RowActions name={d.name} onEdit={() => setEditing({ deal: d })} onDelete={() => setDeleting(d)} />}
+            rowActions={(d) => (
+              <RowActions name={d.name} onEdit={() => setEditing({ deal: d })} onDelete={() => setDeleting(d)} />
+            )}
             empty={
               all.length === 0 ? (
                 <EmptyState

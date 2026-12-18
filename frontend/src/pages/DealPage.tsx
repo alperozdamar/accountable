@@ -87,7 +87,11 @@ export function DealPage() {
               <div>
                 <dt>Main contact</dt>
                 <dd>
-                  {deal.contact_id ? <Link to={`/contacts/${deal.contact_id}`}>{deal.contact_name}</Link> : <span className="muted">None</span>}
+                  {deal.contact_id ? (
+                    <Link to={`/contacts/${deal.contact_id}`}>{deal.contact_name}</Link>
+                  ) : (
+                    <span className="muted">None</span>
+                  )}
                 </dd>
               </div>
             </dl>

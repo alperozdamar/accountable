@@ -1,11 +1,11 @@
 """Organizations: list, read, add, edit, delete (R11 to R14)."""
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, HTTPException, Response
 from sqlalchemy import Connection, delete, func, insert, select, update
 from sqlalchemy.exc import IntegrityError
 
 from .. import config
-from ..db import contacts, deals, get_conn, organizations
+from ..db import Conn, contacts, deals, organizations
 from ..queries import contact_rows, deal_rows, organization_rows, require
 from ..schemas import OrganizationIn, PathId
 
@@ -48,22 +48,21 @@ def _plural(n: int, word: str) -> str:
 
 
 @router.get("")
-def list_organizations(conn: Connection = Depends(get_conn)) -> list[dict]:
+def list_organizations(conn: Conn) -> list[dict]:
     return organization_rows(conn)
 
 
 @router.post("", status_code=201)
-def add_organization(body: OrganizationIn, conn: Connection = Depends(get_conn)) -> dict:
+def add_organization(body: OrganizationIn, conn: Conn) -> dict:
     _check_unique(conn, body.name)
     stamp = config.now()
-    new_id = _save(
-        conn, insert(organizations).values(**body.model_dump(), created_at=stamp, updated_at=stamp), body.name
-    ).inserted_primary_key[0]
+    stmt = insert(organizations).values(**body.model_dump(), created_at=stamp, updated_at=stamp)
+    new_id = _save(conn, stmt.returning(organizations.c.id), body.name).scalar_one()
     return organization_rows(conn, new_id)[0]
 
 
 @router.get("/{organization_id}")
-def read_organization(organization_id: PathId, conn: Connection = Depends(get_conn)) -> dict:
+def read_organization(organization_id: PathId, conn: Conn) -> dict:
     require(conn, organizations, organization_id, "organization")
     row = organization_rows(conn, organization_id)[0]
     row["contacts"] = contact_rows(conn, organization_id=organization_id)
@@ -72,7 +71,7 @@ def read_organization(organization_id: PathId, conn: Connection = Depends(get_co
 
 
 @router.put("/{organization_id}")
-def edit_organization(organization_id: PathId, body: OrganizationIn, conn: Connection = Depends(get_conn)) -> dict:
+def edit_organization(organization_id: PathId, body: OrganizationIn, conn: Conn) -> dict:
     require(conn, organizations, organization_id, "organization")
     _check_unique(conn, body.name, organization_id)
     _save(
@@ -86,7 +85,7 @@ def edit_organization(organization_id: PathId, body: OrganizationIn, conn: Conne
 
 
 @router.get("/{organization_id}/delete-impact")
-def organization_delete_impact(organization_id: PathId, conn: Connection = Depends(get_conn)) -> dict:
+def organization_delete_impact(organization_id: PathId, conn: Conn) -> dict:
     org = require(conn, organizations, organization_id, "organization")
     n_contacts, n_deals = _counts(conn, organization_id)
     if n_contacts:
@@ -99,7 +98,7 @@ def organization_delete_impact(organization_id: PathId, conn: Connection = Depen
 
 
 @router.delete("/{organization_id}", status_code=204)
-def delete_organization(organization_id: PathId, conn: Connection = Depends(get_conn)) -> Response:
+def delete_organization(organization_id: PathId, conn: Conn) -> Response:
     impact = organization_delete_impact(organization_id, conn)
     if not impact["can_delete"]:
         raise HTTPException(409, impact["message"])

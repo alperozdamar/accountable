@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { createBrowserRouter, RouterProvider } from "react-router";
+import { createBrowserRouter, RouterProvider, type RouteObject } from "react-router";
 import { Shell } from "./components/Shell";
 import { ToastProvider } from "./components/Toast";
 import { ContactPage } from "./pages/ContactPage";
@@ -19,7 +19,8 @@ const queryClient = new QueryClient({
   },
 });
 
-const router = createBrowserRouter([
+// Exported so the tests can mount the same screens in a memory router.
+export const routes: RouteObject[] = [
   {
     path: "/",
     element: <Shell />,
@@ -35,7 +36,9 @@ const router = createBrowserRouter([
       { path: "*", element: <NotFound /> },
     ],
   },
-]);
+];
+
+const router = createBrowserRouter(routes);
 
 export function App() {
   return (

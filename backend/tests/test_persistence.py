@@ -26,8 +26,15 @@ def test_seed_command_brings_back_the_sample_data(db_file):
         org = c.post("/api/organizations", json={"name": "Temporary"}).json()
         c.delete("/api/deals/1")
     env = {**os.environ, "ACCOUNTABLE_DB": str(db_file)}
-    result = subprocess.run([sys.executable, "-m", "backend.seed"], cwd=ROOT, env=env,
-                            capture_output=True, text=True, timeout=60)
+    result = subprocess.run(
+        [sys.executable, "-m", "backend.seed"],
+        cwd=ROOT,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
     assert result.returncode == 0, result.stderr
     assert "Sample data loaded" in result.stdout
     with TestClient(create_app(db_file)) as c:
@@ -41,8 +48,9 @@ def test_seed_command_brings_back_the_sample_data(db_file):
 def test_restart_never_reseeds_over_deals_without_organizations(db_file):
     # Deals and activities can outlive every organization (R14). A restart must keep them.
     with TestClient(create_app(db_file, seed_if_empty=False)) as first:
-        deal = first.post("/api/deals", json={"name": "My real deal", "stage": "new", "value": 1000,
-                                              "close_date": "2027-01-15"}).json()
+        deal = first.post(
+            "/api/deals", json={"name": "My real deal", "stage": "new", "value": 1000, "close_date": "2027-01-15"}
+        ).json()
     with TestClient(create_app(db_file)) as second:
         assert [d["name"] for d in second.get("/api/deals").json()] == ["My real deal"]
         assert second.get(f"/api/deals/{deal['id']}").status_code == 200
