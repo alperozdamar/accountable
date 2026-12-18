@@ -5,7 +5,8 @@ The MVP is built, reviewed and merged into `main`. Its intent and plan are in `d
 Working on the harness, on branch `harness`.
 
 - **Docs reorganized:** `docs/spec.md` now describes the whole product as it stands, including what changed after the MVP's spec (R49 to R56: the Deals stage filter, moving a contact, organizations on dashboard entries, and the security rules). Each change gets a folder `docs/changes/<branch name>/` with its own `intent.md` and `plan.md`. No code changed.
-- **Next:** the rest of the harness (standards, checks).
+- **Coding standards:** `docs/STANDARDS.md` is yours. `AGENTS.md` points to it, and `docs/REVIEW.md` has a pass that checks each change against it.
+- **Next:** the checks (`npm run check`).
 
 ## Setup (once)
 
