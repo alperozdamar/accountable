@@ -1,0 +1,49 @@
+# Git hooks, installed by `npm install` (the "prepare" script runs `lefthook install`).
+# pre-commit is meant to stay quick: it formats what's staged, then lint, types and secrets.
+# The tests are left out on purpose; run `npm run check` before calling work done.
+pre-commit:
+  jobs:
+    - name: format frontend and e2e (Prettier)
+      glob:
+        - "frontend/*"
+        - "frontend/**/*"
+        - "e2e/*"
+        - "e2e/**/*"
+      run: npx prettier --write --ignore-unknown --no-error-on-unmatched-pattern {staged_files}
+      stage_fixed: true
+
+    - name: format backend (ruff format)
+      glob:
+        - "backend/*.py"
+        - "backend/**/*.py"
+      run: uv run ruff format {staged_files}
+      stage_fixed: true
+
+    - name: lint frontend (ESLint)
+      glob:
+        - "frontend/*.{ts,tsx,js,mjs}"
+        - "frontend/**/*.{ts,tsx,js,mjs}"
+      root: frontend/
+      run: npx eslint . --max-warnings 0
+
+    - name: lint backend (ruff check)
+      glob:
+        - "backend/*.py"
+        - "backend/**/*.py"
+      run: uv run ruff check backend
+
+    - name: types frontend (tsc)
+      glob:
+        - "frontend/*.{ts,tsx}"
+        - "frontend/**/*.{ts,tsx}"
+      root: frontend/
+      run: npx tsc -b
+
+    - name: types backend (ty)
+      glob:
+        - "backend/*.py"
+        - "backend/**/*.py"
+      run: uv run ty check backend
+
+    - name: secrets (gitleaks)
+      run: gitleaks git --staged --no-banner --redact

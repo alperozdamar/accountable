@@ -16,11 +16,13 @@
     "test": "node scripts/test.mjs",
     "check": "node scripts/check.mjs",
     "check:quick": "node scripts/check.mjs --quick",
-    "format": "prettier --write . && uv run ruff format backend"
+    "format": "prettier --write . && uv run ruff format backend",
+    "prepare": "lefthook install"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2",
     "concurrently": "^10.1.0",
+    "lefthook": "^2.3.3",
     "prettier": "^3.10.3"
   }
 }

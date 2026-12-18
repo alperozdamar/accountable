@@ -11,7 +11,11 @@ Working on the harness, on branch `harness`.
   - Fixes the checks asked for, with no change in behavior: FastAPI dependencies as `Annotated` types, new rows' ids read with `RETURNING`, the seed and `create_app` split into smaller functions (the seed's output is byte-for-byte the same), the forms' starting values and save payloads pulled out of the components, `useWatch` instead of `watch`, and the focus-return hook reading its refs in a layout effect.
   - Frontend unit tests went from 31 to 254. A shared harness in `frontend/src/test/` (a fake API, sample data, `renderAt(path)`) opens the real screens.
 - **Found while testing, not fixed yet:** the delete dialog's button reads "Deleting" while it is still checking linked records, and stays that way if that check fails, with no retry. The pipeline's "Add deal in Qualified" button may lose the space before "in" for some screen readers.
-- **Next:** the rest of Day 4.
+- **Hooks:** three, each tested.
+  - A lefthook `pre-commit` hook (`lefthook.yml`, installed by `npm install` through the `prepare` script) formats the staged files, then runs ESLint, ruff check, tsc, ty and gitleaks on the staged changes. It skips the tests.
+  - A Claude Code `Stop` hook (`.claude/hooks/check-on-stop.mjs`) runs `npm run check:quick` when the agent finishes a turn that left uncommitted changes, and sends a failure back to be fixed. It blocks once; when the agent stops again (`stop_hook_active`), it lets it.
+  - A Claude Code `PreToolUse` hook (`.claude/hooks/block-env-edits.mjs`) blocks Edit, Write, MultiEdit and NotebookEdit on `.env` and `.env.*`, but not `.env.example`. It doesn't see edits made through shell commands such as `echo >> .env`.
+- **Next:** CI (`.github/workflows/ci.yml`), then the rest of Day 4.
 
 ## Setup (once)
 

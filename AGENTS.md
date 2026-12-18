@@ -32,6 +32,13 @@ Update `docs/STATUS.md` when you finish a piece of work
 - Fix what the checks find. Don't weaken a rule, raise a limit, lower the coverage bar or add an ignore comment to get past one; if a rule doesn't suit this project, ask the person first.
 - It needs gitleaks installed (`brew install gitleaks`, or `winget install -e --id Gitleaks.Gitleaks` on Windows).
 
+## Hooks
+
+- A git `pre-commit` hook (lefthook, set up by `npm install`) formats the staged files, then runs lint, types and gitleaks. It skips the tests, so run `npm run check` yourself before calling work done.
+- When you finish a turn, a hook runs `npm run check:quick`. If it fails, fix what it reports; it blocks once and then lets you stop.
+- A hook blocks any edit to `.env` (and `.env.*`, except `.env.example`). Ask the person to change it.
+- The hooks are in `lefthook.yml`, `.claude/settings.json` and `.claude/hooks/`. Don't remove or bypass them (no `--no-verify`).
+
 ## Testing
 
 - `npm test` from the repo root runs every test: backend unit tests (pytest), frontend unit tests (Vitest), then end-to-end tests (Playwright with installed Chrome). It stops at the first failing suite and exits non-zero.
