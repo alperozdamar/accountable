@@ -12,6 +12,8 @@ Accountable is a business management system: a sales CRM that will grow into a f
 
 **Who uses it.** One salesperson at a small B2B software company, using Accountable on their own computer every day. No other systems are involved.
 
+**Light and dark.** Accountable has a light mode, the default, and a dark mode. A toggle in the sidebar switches between them on every page, and the app remembers the choice.
+
 **Five sections.** The Dashboard shows how sales are going at a glance. Organizations, Contacts and Deals are searchable tables of the companies, people and potential sales. The Pipeline shows the deals as cards on a board, one column per stage. Notes, calls and emails, with follow-ups, are logged on contacts and deals. The requirements below say exactly what each one does.
 
 **How it runs.**
@@ -20,7 +22,7 @@ Accountable is a business management system: a sales CRM that will grow into a f
 - Every change is kept: it's still there after a browser refresh, and every time the app starts it shows every change made before.
 - One documented command resets the data to the sample data, to start again from scratch.
 
-**Not in the product yet:** sign-in, user accounts or several people sharing the same data, and a record of who did what; making it available beyond the computer it runs on; a dark mode or a layout for phones; AI features; email, calendar or phone integrations; currencies other than US dollars; reports beyond the dashboard; tags or custom fields; changing the pipeline stages; importing or exporting data. Each of these would be a change of its own.
+**Not in the product yet:** sign-in, user accounts or several people sharing the same data, and a record of who did what; making it available beyond the computer it runs on; following the device's own dark mode setting; a layout for phones; AI features; email, calendar or phone integrations; currencies other than US dollars; reports beyond the dashboard; tags or custom fields; changing the pipeline stages; importing or exporting data. Each of these would be a change of its own.
 
 ## Decisions
 
@@ -36,6 +38,8 @@ Decisions about the product's behavior and look. The requirements cite them by n
 8. **Leaving Won or Lost.** When a deal moves back to an open stage, its close date stays as it was, and the salesperson can edit it. The deal shows as late if that date has passed.
 9. **"One command" still needs tools installed.** `npm run dev` only works once Node.js and uv are installed and `npm install` has run. `docs/STATUS.md` gives the steps for installing them once. After that, the one command does everything, including `uv sync` and creating the database.
 10. **How money is shown.** The brand says money is always shown with its currency. Accountable is in US dollars only, so `$` is the currency marker, as in `$48,500`. Charts and summary tiles may shorten to `$1.2M`. If more currencies come later, the format changes to `USD 48,500`.
+11. **The mode is the user's choice, kept in the browser.** Light is the default. The choice lives in the browser's local storage, not the database, because it belongs to the browser and not to the data. It is applied before the first paint, so a reload never flashes the wrong mode. The device's own dark mode setting is ignored. If the stored value is missing or not one of the two modes, the app shows light.
+12. **Dark mode uses the brand's dark surfaces.** The page is `#04232E`, panels and cards are black, and ink is Sea Mist `#CDD8DB`. Panels have no outline, as in light mode, so the page and the panels are told apart by their fill alone. Sea Green and Marigold are used at full strength for small text on dark, since they pass there. Coral, Cerulean and Raspberry are lightened where needed to pass AA. Stage and status fills keep the brand's colors and text colors, so a stage looks the same in both modes. Pale fills behind darkened text become deep tints behind lightened text.
 
 ## Requirements
 
@@ -47,7 +51,7 @@ Numbered so plans and tests can point to them. Numbers are never reused: a new r
 - **R2** Every change is saved to the database at once and is still there after a browser refresh or an app restart.
 - **R3** `npm run dev` starts the backend and frontend together, creates and seeds the database if it is empty (no rows in any table), and prints the address to open. `npm run seed` resets the database to the sample data. `npm test` runs every test.
 - **R4** The app needs no internet connection to run: fonts and libraries are bundled.
-- **R5** Light mode only, laid out for a screen at least 1280 pixels wide. It stays usable down to 1024 pixels.
+- **R5** Laid out for a screen at least 1280 pixels wide, in light and in dark mode. It stays usable down to 1024 pixels.
 - **R6** No errors or warnings in the browser's console during normal use.
 
 ### Tables
@@ -130,6 +134,14 @@ Numbered so plans and tests can point to them. Numbers are never reused: a new r
 - **R55** Text entered by the user is always shown as text, never as HTML.
 - **R56** The route that resets the data for end-to-end tests exists only when those tests turn it on (`ACCOUNTABLE_TEST_RESET=1`). Otherwise it is a 404.
 
+### Dark mode
+
+- **R57** A toggle in the sidebar's footer switches between light and dark mode. It is on every page, can be reached and used by keyboard, and its label or tooltip says which mode it will switch to. The switch takes effect at once, without a reload.
+- **R58** Light is the default. The choice is kept in the browser and is still there after a reload or a restart (decision 11). On a reload the page never shows the wrong mode first.
+- **R59** Every screen follows the mode: the shell, tables, forms, side panel, confirm dialogs, toasts and error messages, record pages, the pipeline, and the dashboard's charts, tooltips and funnel.
+- **R60** Text in dark mode meets the same WCAG AA rules as in light mode (see Accessibility), apart from the exception already known. Focus rings stay visible, and color is still never the only signal.
+- **R61** Light mode looks the same as it did before dark mode, apart from the toggle.
+
 ## Design
 
 ### Architecture
@@ -160,6 +172,10 @@ browser ──> Vite dev server (frontend/, React)  ──/api──>  FastAPI (
 | API and checks | FastAPI with Pydantic |
 | Database | SQLAlchemy Core, with Alembic for migrations |
 | Running both at once | concurrently |
+
+### Colors and modes
+
+Every color the app uses is a token, defined once per mode in `frontend/src/styles/tokens.css`: the light values on `:root`, and the dark values under a `data-theme="dark"` attribute on the page's root element. Components, charts and dialogs read the tokens and never hold a color value of their own, so adding a mode or changing a color is a change in one file. The toggle sets that attribute and writes the choice to local storage, and a small script in `index.html` sets it before the app loads (decision 11). No library is added.
 
 ### Data model
 
@@ -209,9 +225,9 @@ The screens below describe the look. Where a mockup and this text disagree, this
 
 ### Screens
 
-**Shell.** A white sidebar on the `#F0F4F5` page: the Accountable name in Instrument Sans with a short Instrument Serif tagline, "Sales, kept honest", then the five sections with Lucide icons (Pipeline uses the kanban icon). The current section has a soft Sea Green background and a darkened Sea Green label. Each page opens with a heading and its main action on the right, as a Sea Green button with Midnight text.
+**Shell.** A white sidebar on the `#F0F4F5` page: the Accountable name in Instrument Sans with a short Instrument Serif tagline, "Sales, kept honest", then the five sections with Lucide icons (Pipeline uses the kanban icon). At the foot of the sidebar is the mode toggle: a small button with a Lucide moon icon in light mode and a sun icon in dark mode, labeled "Dark mode" or "Light mode" after the mode it switches to. The current section has a soft Sea Green background and a darkened Sea Green label. Each page opens with a heading and its main action on the right, as a Sea Green button with Midnight text.
 
-**Panels.** White, rounded (12 px), no outline, with a faint shadow to lift them from the page. No border on one edge and no line across the top of the page. Gradients only, if at all, as a soft fill under the line chart.
+**Panels.** White in light mode and black in dark mode, rounded (12 px), no outline. In light mode a faint shadow lifts them from the page. In dark mode the black fill against the `#04232E` page does that, and shadows are only used where something floats, such as a dragged card, a dialog or the side panel. No border on one edge and no line across the top of the page. Gradients only, if at all, as a soft fill under the line chart.
 
 **Tables.** In a white panel, with the search box and the status or stage filter at the top. Rows are 44 px high with a light hover color. Long names are cut short with an ellipsis rather than widening the table. Numbers, money and dates are in JetBrains Mono, right-aligned. Status labels: lead in Cerulean, qualified in Marigold, customer in Sea Green, each as a pale fill with darkened text. Stage labels use the stage colors (decision 2).
 
@@ -220,6 +236,14 @@ The screens below describe the look. Where a mockup and this text disagree, this
 **Confirm dialogs.** A centered dialog naming the record, saying exactly what will happen to the linked records in a short list, with a Raspberry "Delete" button and a plain "Cancel". When a delete isn't allowed, the dialog says why and only offers "OK". When a dialog or panel closes, focus goes back to the control that opened it.
 
 **Record pages.** Details in a panel on the left (about a third of the width) and the linked records and timeline on the right. Timeline entries show an icon for the type, the description, when it happened in plain words ("Yesterday, 14:20"), and any follow-up with its due date. Stage changes are shown smaller, in Midnight at reduced weight, with the two stage labels.
+
+**Dark mode.** The same layout in the brand's dark colors (decision 12).
+- **Surfaces.** Page `#04232E`, panels, cards, dialogs and the side panel black, the pipeline's column background a shade between the two. Rows hover to a slightly lighter black, and control borders are a muted teal.
+- **Text.** Sea Mist for ink, a dimmer Sea Mist for muted text, Sea Green for the current sidebar item, and Raspberry, Marigold and the other accents lightened for small text where they would fail AA. The Sea Green button keeps Midnight text.
+- **Labels.** Status and stage labels are a deep tint of their color with lightened text.
+- **Pipeline.** Column headers keep their stage colors and text colors, so the stages are as easy to tell apart as in light mode. Cards are black. A late card keeps its Raspberry ring and "Late" label.
+- **Charts.** The Sea Green line and Cerulean bars keep their colors. Grid lines and axis text are muted Sea Mist, the tooltip is a black panel with Sea Mist text, and the funnel keeps the stage colors.
+- **Dialogs and messages.** Confirm dialogs, the side panel, toasts, field errors and the Delete button follow the same surfaces and lightened accents.
 
 **Dates.** Short dates read "Dec 9", and add the year only when the date is more than about ten months from today.
 
@@ -241,7 +265,7 @@ Charts use JetBrains Mono for axis figures, short money labels such as `$120k`, 
 
 **Text.** Short labels in plain business English: "Add contact", "Log activity", "Delete deal". Empty states say what's missing and offer the action, such as "No deals yet. Add deal". No exclamation marks.
 
-**Accessibility.** Text meets WCAG AA contrast on its background: Sea Green and Marigold are darkened for text and labels, and used at full strength only as fills behind Midnight text. Muted text is dark enough to pass too. The one known exception is white text on the Cerulean and Raspberry column headers, which the brand gives as is (see `docs/STATUS.md`). Every control can be reached by keyboard, with a visible focus ring drawn as an outline. Color is never the only signal: late deals also carry the word "Late", and stages also carry their names.
+**Accessibility.** Text meets WCAG AA contrast on its background: Sea Green and Marigold are darkened for text and labels, and used at full strength only as fills behind Midnight text. Muted text is dark enough to pass too. In dark mode the same rules hold on the dark surfaces: ink, muted text, labels, chart text and the Delete button are checked against black and against the page color, and the accents are lightened where they fail (decision 12). The one known exception is white text on the Cerulean and Raspberry column headers, which the brand gives as is (see `docs/STATUS.md`), in both modes. Every control can be reached by keyboard, with a visible focus ring drawn as an outline. Color is never the only signal: late deals also carry the word "Late", and stages also carry their names.
 
 ## Testing
 
@@ -250,4 +274,5 @@ Charts use JetBrains Mono for axis figures, short money labels such as `$120k`, 
 - **Backend (pytest):** each rule in R14, R19, R23, R25 to R27 and R50; the dashboard's figures against a small known data set; the funnel (decision 5); the seed's guarantees in R46 to R48; card positions after moves (R30); the security rules in R52 to R56; a restart keeps the data (R2, R3).
 - **Frontend (Vitest):** money and date formats, the late rule, the board's optimistic totals (R31), the status filter and search together (R17), the deal form's stage and probability (R25).
 - **End to end (Playwright with installed Chrome):** start on the dashboard with sample data (R1, R46); add, search, sort, edit and delete in each table, then refresh (R2, R7 to R23); filter contacts (R17); drag a card to another stage and within a column, by mouse and by keyboard, then refresh (R28 to R33); log an activity with a follow-up and mark it done (R34 to R37); win a deal and check the dashboard (R38 to R45). Each test fails on any console error (R6).
-- **By eye:** before a change is called done, every screen it touches is opened in Chrome and used end to end, the way a salesperson would, with screenshots checked against this spec and an empty console.
+- **Dark mode:** a Vitest check that every text and surface token pairing meets AA in both modes, and that the stored choice is read, ignored when invalid, and written on toggle (R58, R60). An end-to-end test that starts in light mode, switches to dark, sees the change on another page, reloads and is still dark, then switches back (R57 to R59).
+- **By eye:** before a change is called done, every screen it touches is opened in Chrome and used end to end, the way a salesperson would, with screenshots checked against this spec and an empty console. For dark mode, that means every screen in both modes, with the dashboard and pipeline screenshots in both kept in the change's folder.
