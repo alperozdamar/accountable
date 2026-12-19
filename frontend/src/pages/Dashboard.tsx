@@ -26,7 +26,7 @@ import { dateLong, money, moneyShort, parseDay, plural, when } from "../lib/form
 import { stageColors } from "../lib/stages";
 import { funnelRows, monthlySeries, moneyTicks, tiles, type MonthPoint } from "./dashboardData";
 
-const AXIS = { fontSize: 11, fill: "#4d6670", fontFamily: "JetBrains Mono, monospace" };
+const AXIS = { fontSize: 11, fill: "var(--chart-axis)", fontFamily: "JetBrains Mono, monospace" };
 
 function MoneyTooltip({ active, payload }: TooltipContentProps) {
   if (!active || !payload?.length) return null;
@@ -150,11 +150,11 @@ export function Dashboard() {
             >
               <defs>
                 <linearGradient id="revenue-fill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#06d6a0" stopOpacity={0.28} />
-                  <stop offset="100%" stopColor="#06d6a0" stopOpacity={0.02} />
+                  <stop offset="0%" stopColor="var(--chart-area)" stopOpacity={0.28} />
+                  <stop offset="100%" stopColor="var(--chart-area)" stopOpacity={0.02} />
                 </linearGradient>
               </defs>
-              <CartesianGrid vertical={false} stroke="#e3eaec" />
+              <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
               <XAxis dataKey="label" tick={AXIS} tickLine={false} axisLine={false} />
               <YAxis
                 ticks={revenueTicks}
@@ -165,7 +165,7 @@ export function Dashboard() {
                 axisLine={false}
                 width={56}
               />
-              <Tooltip content={MoneyTooltip} cursor={{ stroke: "#cdd8db" }} />
+              <Tooltip content={MoneyTooltip} cursor={{ stroke: "var(--chart-cursor)" }} />
               <Area
                 type="linear"
                 dataKey="revenue"
@@ -177,10 +177,10 @@ export function Dashboard() {
               <Line
                 type="linear"
                 dataKey="revenue"
-                stroke="#06b386"
+                stroke="var(--chart-line)"
                 strokeWidth={2.2}
-                dot={{ r: 3, fill: "#fff", strokeWidth: 1.6 }}
-                activeDot={{ r: 5, fill: "#06d6a0" }}
+                dot={{ r: 3, fill: "var(--chart-dot)", strokeWidth: 1.6 }}
+                activeDot={{ r: 5, fill: "var(--chart-area)" }}
                 isAnimationActive={false}
               />
             </ComposedChart>
@@ -197,11 +197,17 @@ export function Dashboard() {
               data={series}
               margin={{ top: 8, right: 8, bottom: 0, left: -18 }}
             >
-              <CartesianGrid vertical={false} stroke="#e3eaec" />
+              <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
               <XAxis dataKey="label" tick={AXIS} tickLine={false} axisLine={false} />
               <YAxis allowDecimals={false} domain={[0, dealTicksMax]} tick={AXIS} tickLine={false} axisLine={false} />
-              <Tooltip content={CountTooltip} cursor={{ fill: "rgba(17,138,178,0.08)" }} />
-              <Bar dataKey="deals" fill="#118ab2" radius={[3, 3, 0, 0]} maxBarSize={28} isAnimationActive={false} />
+              <Tooltip content={CountTooltip} cursor={{ fill: "var(--chart-cursor-fill)" }} />
+              <Bar
+                dataKey="deals"
+                fill="var(--chart-bar)"
+                radius={[3, 3, 0, 0]}
+                maxBarSize={28}
+                isAnimationActive={false}
+              />
             </BarChart>
           </div>
         </section>

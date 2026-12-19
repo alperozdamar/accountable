@@ -152,6 +152,17 @@ describe("the charts", () => {
     return within(chart);
   }
 
+  it("draws the charts with color tokens, so they follow the light or dark mode", async () => {
+    openDashboard();
+    const revenue = await screen.findByTestId("revenue-chart");
+    const deals = await screen.findByTestId("deals-chart");
+    await waitFor(() => expect(revenue.querySelector(".recharts-line-curve")).not.toBeNull());
+    await waitFor(() => expect(deals.querySelector(".recharts-bar-rectangle path")).not.toBeNull());
+    expect(revenue.querySelector(".recharts-line-curve")).toHaveAttribute("stroke", "var(--chart-line)");
+    expect(revenue.querySelector(".recharts-cartesian-grid line")).toHaveAttribute("stroke", "var(--chart-grid)");
+    expect(deals.querySelector(".recharts-bar-rectangle path")).toHaveAttribute("fill", "var(--chart-bar)");
+  });
+
   it("shows a month's revenue when pointing at the revenue chart", async () => {
     openDashboard();
     const chart = await pointAtLastMonth("revenue-chart");

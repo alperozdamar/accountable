@@ -20,7 +20,7 @@ export default defineConfig({
     globals: true,
     setupFiles: ["./src/test/setup.ts"],
     include: ["src/**/*.test.{ts,tsx}"],
-    css: false,
+    css: { include: [/\.css\?raw$/] }, // CSS stays off, except where a test reads a stylesheet as text
     coverage: {
       provider: "v8",
       include: ["src/**/*.{ts,tsx}"],

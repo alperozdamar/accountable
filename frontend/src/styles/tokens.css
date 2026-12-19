@@ -1,4 +1,4 @@
-/* Accountable brand tokens (see .claude/skills/brand/SKILL.md). Light mode only. */
+/* Accountable brand tokens (see .claude/skills/brand/SKILL.md). Light values on :root, dark values under data-theme="dark". */
 :root {
   /* Brand colors */
   --sea-green: #06d6a0;
@@ -33,6 +33,30 @@
   --column: #e4ebed;
   --hover: #f5f8f9;
   --control-border: #b9c9ce;
+  --on-primary: var(--midnight);
+  --danger: var(--raspberry-ink);
+  --on-danger: #ffffff;
+  --system-ink: var(--midnight);
+  --color-scheme: light;
+
+  /* Buttons, overlays, toasts and rings */
+  --primary-hover: #05c492;
+  --danger-hover: #a81d42;
+  --overlay: rgba(7, 59, 76, 0.28);
+  --toast: var(--midnight);
+  --on-toast: #ffffff;
+  --late-ring: #f7a3b7;
+  --focus-ring: rgba(17, 138, 178, 0.6);
+
+  /* Charts */
+  --chart-axis: #4d6670;
+  --chart-grid: #e3eaec;
+  --chart-cursor: #cdd8db;
+  --chart-cursor-fill: rgba(17, 138, 178, 0.08);
+  --chart-line: #06b386;
+  --chart-area: #06d6a0;
+  --chart-dot: #ffffff;
+  --chart-bar: #118ab2;
 
   /* Stage colors (concern 2): fill, text on fill, pale fill, darkened text */
   --stage-new: var(--sea-mist);
@@ -71,6 +95,61 @@
   --radius-lg: 16px;
   --shadow: 0 1px 2px rgba(7, 59, 76, 0.06), 0 1px 1px rgba(7, 59, 76, 0.03);
   --shadow-lift: 0 16px 32px rgba(7, 59, 76, 0.2);
+  --shadow-card-hover: 0 2px 8px rgba(7, 59, 76, 0.12);
   --shadow-panel: -12px 0 40px rgba(7, 59, 76, 0.16);
   --focus: 0 0 0 3px rgba(17, 138, 178, 0.45);
+}
+
+/* Dark mode (decision 12): the brand's dark surfaces, Sea Mist ink, accents lightened where they
+   would fail AA. Stage fills and their text colors are left alone, so a stage looks the same. */
+:root[data-theme="dark"] {
+  --sea-green-ink: #06d6a0;
+  --marigold-ink: #ffc145;
+  --coral-ink: #f78c6b;
+  --cerulean-ink: #5cc3e6;
+  --raspberry-ink: #ff7a9c;
+
+  --sea-green-soft: #01271d;
+  --marigold-soft: #2e230c;
+  --coral-soft: #2c1913;
+  --cerulean-soft: #12272e;
+  --raspberry-soft: #33181f;
+  --mist-soft: #14323c;
+
+  --page: #04232e;
+  --panel: #000000;
+  --ink: var(--sea-mist);
+  --muted: #9fb3b9;
+  --soft: #12313b;
+  --column: #031c26;
+  --hover: #0c1a20;
+  --control-border: #3a5560;
+  --danger: #c2254e;
+  --system-ink: var(--sea-mist);
+  --color-scheme: dark;
+
+  --stage-new-ink: var(--sea-mist);
+
+  --primary-hover: #05c492;
+  --danger-hover: #a81d42;
+  --overlay: rgba(0, 0, 0, 0.62);
+  --toast: var(--sea-mist);
+  --on-toast: #073b4c;
+  --late-ring: #ef476f;
+  --focus-ring: rgba(92, 195, 230, 0.85);
+
+  --chart-axis: #9fb3b9;
+  --chart-grid: #12313b;
+  --chart-cursor: #3a5560;
+  --chart-cursor-fill: rgba(92, 195, 230, 0.12);
+  --chart-line: #06d6a0;
+  --chart-area: #06d6a0;
+  --chart-dot: #000000;
+  --chart-bar: #118ab2;
+
+  --shadow: 0 0 0 0 transparent;
+  /* A faint ring lets floating surfaces stand out from the dimmed page, where shadows can't. */
+  --shadow-lift: 0 0 0 1px #24505f, 0 16px 32px rgba(0, 0, 0, 0.7);
+  --shadow-panel: -1px 0 0 #24505f, -12px 0 40px rgba(0, 0, 0, 0.7);
+  --shadow-card-hover: 0 2px 8px rgba(0, 0, 0, 0.7);
 }

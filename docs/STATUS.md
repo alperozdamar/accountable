@@ -45,6 +45,7 @@ Working on the harness, on branch `harness`.
 - **Phase 5, pipeline:** dnd-kit board with mouse and keyboard moves (arrows move a card within a column and across columns), optimistic updates with rollback, and column totals.
 - **Phase 6, dashboard:** stat tiles, revenue and deals won by month, the funnel, open pipeline by stage, follow-ups you can tick off, and recent activity. Late deals are marked on the pipeline and in the Deals table.
 - **Phase 7, checks:** security pass (127.0.0.1 only, no CORS, reset route 404 without the flag, text never rendered as HTML, 4xx for bad input, path ids capped). Focus rings use outlines, focus goes back to the opener when a dialog closes, and muted text was darkened to pass AA.
+- **Dark mode:** a toggle at the foot of the sidebar switches between light and dark. The choice is kept in the browser's local storage and set by a short script in `index.html` before the first paint. Every color is a token in `frontend/src/styles/tokens.css` (light on `:root`, dark under `data-theme="dark"`), and charts read the tokens as CSS variables, so nothing else holds a color. `contrast.test.ts` checks every text and surface pairing against AA in both modes, with the Cerulean and Raspberry column headers as the two named exceptions. In light mode, the chart line (`#06b386` on white) is under 3:1 as before, so that check runs in dark mode only. Screenshots of the dashboard and the pipeline in both modes are in `docs/changes/dark-mode/`; run `node e2e/screenshots.mjs` with the app running to retake them.
 
 ## By eye (criterion 8)
 
