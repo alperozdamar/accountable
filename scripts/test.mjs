@@ -10,6 +10,7 @@ const unitOnly = process.argv.includes("--unit");
 
 const steps = [
   ["Backend tests (pytest)", "uv", ["run", "pytest", ...(coverage ? ["--cov"] : [])]],
+  ["Script tests (node --test)", "node", ["--test", "scripts/*.test.mjs"]],
   ["Frontend tests (Vitest)", bin("npm"), ["test", "-w", "frontend", ...(coverage ? ["--", "--coverage"] : [])]],
 ];
 if (!unitOnly) {
