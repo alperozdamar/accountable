@@ -15,7 +15,8 @@ Working on the harness, on branch `harness`.
   - A lefthook `pre-commit` hook (`lefthook.yml`, installed by `npm install` through the `prepare` script) formats the staged files, then runs ESLint, ruff check, tsc, ty and gitleaks on the staged changes. It skips the tests.
   - A Claude Code `Stop` hook (`.claude/hooks/check-on-stop.mjs`) runs `npm run check:quick` when the agent finishes a turn that left uncommitted changes, and sends a failure back to be fixed. It blocks once; when the agent stops again (`stop_hook_active`), it lets it.
   - A Claude Code `PreToolUse` hook (`.claude/hooks/block-env-edits.mjs`) blocks Edit, Write, MultiEdit and NotebookEdit on `.env` and `.env.*`, but not `.env.example`. It doesn't see edits made through shell commands such as `echo >> .env`.
-- **Next:** CI (`.github/workflows/ci.yml`), then the rest of Day 4.
+- **CI:** `.github/workflows/ci.yml` runs one job, `check`, on every push to any branch. It installs gitleaks (checksum verified) and scans the files and git history, then runs `npm run check:quick`. That leaves out the end-to-end tests, so CI needs no browser and uploads no Playwright report; run `npm run check` yourself before merging.
+- **Next:** the rest of Day 4.
 
 ## Setup (once)
 
