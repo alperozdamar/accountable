@@ -1,5 +1,5 @@
 // The search box's data: a few matches in each of three groups (R73, R74).
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import type { Stage } from "../lib/stages";
 import { api } from "./client";
 
@@ -36,6 +36,5 @@ export function useSearch(text: string) {
     queryKey: ["search", q],
     queryFn: () => api.get<SearchResults>(`/search?q=${encodeURIComponent(q)}`),
     enabled: q.length >= MIN_SEARCH_LENGTH,
-    placeholderData: keepPreviousData, // the old results stay until the new ones arrive, so the list doesn't flash
   });
 }

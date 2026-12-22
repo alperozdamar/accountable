@@ -91,13 +91,14 @@ export function SearchBox() {
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState(-1);
   const typed = useDebounced(text).trim();
+  const current = typed === text.trim(); // false while the debounce or the request still holds the previous text
   const { data } = useSearch(typed);
   useSlashToFocus(input);
 
   const searching = typed.length >= MIN_SEARCH_LENGTH;
-  const groups = searching && data ? groupsOf(data) : [];
+  const groups = searching && current && data ? groupsOf(data) : [];
   const options = groups.flatMap((g) => g.options);
-  const showing = open && searching && data !== undefined;
+  const showing = open && searching && current && data !== undefined;
   const active = options[selected] as Option | undefined;
   const optionId = (option: Option) => `${id}-${option.key}`;
 

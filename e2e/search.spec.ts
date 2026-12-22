@@ -89,3 +89,16 @@ test("/ focuses the box, but not while another field has focus", async ({ page }
   await expect(tableSearch).toHaveValue("/");
   await expect(box(page)).not.toBeFocused();
 });
+
+test("changing the text while a list is open never shows or opens the earlier matches", async ({ page }) => {
+  await page.goto("/");
+  await box(page).fill("northw");
+  const northwind = results(page).getByRole("option", { name: /Northwind Logistics/ });
+  await expect(northwind).toBeVisible();
+
+  await box(page).fill("maya ok");
+  await expect(northwind).toBeHidden();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL("/");
+  await expect(results(page).getByRole("option", { name: /Maya Okafor/ })).toBeVisible();
+});

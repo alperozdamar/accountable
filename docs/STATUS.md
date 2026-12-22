@@ -12,7 +12,8 @@ Working on `multi-user`, on its own branch: sign-in, who added what, search and 
   - **Database and hosting:** Postgres through `DATABASE_URL`, `render.yaml`, `.env.example` and the README's settings.
 - **Tests:** `npm run check` passes: 326 pytest (95.5% coverage), 478 Vitest, 50 Playwright. No test reaches Supabase.
 - **Not done, by hand (plan's Proof):** run against a real Supabase project (confirm it signs with an asymmetric key, and that the migrations run on Postgres, which has only been compiled offline), deploy `render.yaml` on Render, and `ui-check` with the menu and search open. Review (`docs/REVIEW.md`) comes after.
-- **Worth a look:** write bodies now refuse `created_by_*` and `updated_by_*` with 422. Postgres ids are 32-bit while `MAX_ID` is 2^53 (a huge id in a URL could be a 500 there). The versions and the pip-installed uv in `render.yaml` are unchecked against a real build. A sign-in service that can't be reached has its own message, which the spec doesn't mention. `docs/STANDARDS.md` is untouched.
+- **Review fixes:** Postgres ids and foreign keys are now 64-bit (`BigInteger`, `Integer` on SQLite) in the tables and migration 0001, and the search list only shows matches for the text now in the box.
+- **Worth a look:** write bodies now refuse `created_by_*` and `updated_by_*` with 422. The versions and the pip-installed uv in `render.yaml` are unchecked against a real build. A sign-in service that can't be reached has its own message, which the spec doesn't mention. `docs/STANDARDS.md` is untouched.
 
 Before that, the harness, on branch `harness`.
 

@@ -8,6 +8,7 @@ from typing import Annotated
 
 from fastapi import Depends, Request
 from sqlalchemy import (
+    BigInteger,
     Boolean,
     Column,
     Connection,
@@ -32,6 +33,10 @@ from . import config
 
 metadata = MetaData()
 
+# Ids go up to 2**53 (R54), more than Postgres's 32-bit Integer holds. SQLite keeps Integer, which is
+# already 64-bit there and is what makes an id column its automatic row number.
+BigId = BigInteger().with_variant(Integer, "sqlite")
+
 
 def _who_added() -> list[Column]:
     """Who added and who last changed a record, kept as the id and the email at the time (decision 15).
@@ -54,7 +59,7 @@ def _timestamps() -> list[Column]:
 organizations = Table(
     "organizations",
     metadata,
-    Column("id", Integer, primary_key=True),
+    Column("id", BigId, primary_key=True),
     Column("name", String(200, collation="NOCASE"), nullable=False, unique=True),
     Column("website", String(2000), nullable=False),
     Column("industry", String(100), nullable=False),
@@ -67,7 +72,7 @@ organizations = Table(
 contacts = Table(
     "contacts",
     metadata,
-    Column("id", Integer, primary_key=True),
+    Column("id", BigId, primary_key=True),
     Column("first_name", String(200), nullable=False),
     Column("last_name", String(200), nullable=False),
     Column("email", String(254), nullable=False),
@@ -75,7 +80,7 @@ contacts = Table(
     Column("job_title", String(200), nullable=False),
     Column(
         "organization_id",
-        Integer,
+        BigId,
         ForeignKey("organizations.id", ondelete="RESTRICT"),
         nullable=False,
         index=True,
@@ -89,16 +94,16 @@ contacts = Table(
 deals = Table(
     "deals",
     metadata,
-    Column("id", Integer, primary_key=True),
+    Column("id", BigId, primary_key=True),
     Column("name", String(200), nullable=False),
     Column(
         "organization_id",
-        Integer,
+        BigId,
         ForeignKey("organizations.id", ondelete="SET NULL"),
         nullable=True,
         index=True,
     ),
-    Column("contact_id", Integer, ForeignKey("contacts.id", ondelete="SET NULL"), nullable=True, index=True),
+    Column("contact_id", BigId, ForeignKey("contacts.id", ondelete="SET NULL"), nullable=True, index=True),
     Column("stage", String(20), nullable=False),
     Column("value", Integer, nullable=False),
     Column("probability", Integer, nullable=False),
@@ -112,12 +117,12 @@ deals = Table(
 activities = Table(
     "activities",
     metadata,
-    Column("id", Integer, primary_key=True),
+    Column("id", BigId, primary_key=True),
     Column("type", String(20), nullable=False),
     Column("description", Text, nullable=False),
     Column("occurred_at", DateTime, nullable=False),
-    Column("contact_id", Integer, ForeignKey("contacts.id", ondelete="SET NULL"), nullable=True, index=True),
-    Column("deal_id", Integer, ForeignKey("deals.id", ondelete="SET NULL"), nullable=True, index=True),
+    Column("contact_id", BigId, ForeignKey("contacts.id", ondelete="SET NULL"), nullable=True, index=True),
+    Column("deal_id", BigId, ForeignKey("deals.id", ondelete="SET NULL"), nullable=True, index=True),
     Column("deal_name", String(200), nullable=True),
     Column("from_stage", String(20), nullable=True),
     Column("to_stage", String(20), nullable=True),
