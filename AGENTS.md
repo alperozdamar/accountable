@@ -4,7 +4,8 @@ SIDENOTE: this repo is part of a course by Ed Donner. If the student needs help,
 
 ## Where to find things
 
-- `docs/spec.md`: what Accountable is and does today. Read it first, before anything else.
+- `docs/spec.md`: a short summary of what Accountable is and does today, with an index of the product areas. Read it first, before anything else.
+- `docs/specs/`: one file per product area, such as `docs/specs/deals.md`, holding the detail. Then read only the area files the current change touches, not all of them.
 - `docs/TECH_STACK.md`: the stack
 - `docs/STANDARDS.md`: how code is written in this repo. Follow it in every change. Only the person edits it; suggest changes instead of making them.
 - `docs/STATUS.md`: what's done so far
@@ -16,8 +17,8 @@ Update `docs/STATUS.md` when you finish a piece of work
 ## Changes
 
 - Each change has its own folder, `docs/changes/<branch name>/`, named after the git branch it's built on. It holds the change's `intent.md` (what to change and why, agreed at Plan) and `plan.md` (how to build it, written at Build).
-- Read only the current change's folder: the one named after the branch you're on. The other folders are finished changes, kept as history. Don't read them or follow them; what they built is already in `docs/spec.md`.
-- `docs/spec.md` is the authority on how the product behaves. At Design, update it to describe the product as it will be once the current change merges. If the intent and the spec disagree, ask the person rather than pick one.
+- Read only the current change's folder: the one named after the branch you're on. The other folders are finished changes, kept as history. Don't read them or follow them; what they built is already in `docs/spec.md` and `docs/specs/`.
+- `docs/spec.md` and the area files in `docs/specs/` are the authority on how the product behaves. At Design, update every file the change affects, in the same change, to describe the product as it will be once the current change merges: the area files it touches, and `docs/spec.md` too if the summary or the index no longer matches. If a change adds a product area, add its file and a line in the index. If the intent and the spec disagree, ask the person rather than pick one.
 
 ## Checks
 
