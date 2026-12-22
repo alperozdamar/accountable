@@ -1,3 +1,6 @@
+from backend.tests.conftest import editable
+
+
 def _deal(**over):
     body = {
         "name": "Acme — 50 seats",
@@ -78,7 +81,7 @@ def test_contact_must_be_at_organization(known_client):
 
 def test_stage_change_in_form_takes_usual_probability(known_client):
     d = known_client.get("/api/deals/1").json()
-    r = known_client.put("/api/deals/1", json={**d, "stage": "qualified"})
+    r = known_client.put("/api/deals/1", json={**editable(d), "stage": "qualified"})
     assert r.json()["probability"] == 25
     changes = _stage_changes(known_client, 1)
     assert len(changes) == 1
@@ -88,39 +91,39 @@ def test_stage_change_in_form_takes_usual_probability(known_client):
 
 def test_stage_change_with_new_probability_keeps_it(known_client):
     d = known_client.get("/api/deals/1").json()
-    r = known_client.put("/api/deals/1", json={**d, "stage": "proposal", "probability": 40})
+    r = known_client.put("/api/deals/1", json={**editable(d), "stage": "proposal", "probability": 40})
     assert r.json()["probability"] == 40 and r.json()["stage"] == "proposal"
 
 
 def test_hand_set_probability_kept_until_stage_changes(known_client):
     d = known_client.get("/api/deals/1").json()
-    d = known_client.put("/api/deals/1", json={**d, "probability": 33}).json()
+    d = known_client.put("/api/deals/1", json={**editable(d), "probability": 33}).json()
     assert d["probability"] == 33
-    d = known_client.put("/api/deals/1", json={**d, "name": "Renamed"}).json()
+    d = known_client.put("/api/deals/1", json={**editable(d), "name": "Renamed"}).json()
     assert d["probability"] == 33
     assert _stage_changes(known_client, 1) == []
-    d = known_client.put("/api/deals/1", json={**d, "stage": "negotiation"}).json()
+    d = known_client.put("/api/deals/1", json={**editable(d), "stage": "negotiation"}).json()
     assert d["probability"] == 75
 
 
 def test_won_and_lost_set_today(known_client, fixed_today):
     d = known_client.get("/api/deals/3").json()
-    won = known_client.put("/api/deals/3", json={**d, "stage": "won"}).json()
+    won = known_client.put("/api/deals/3", json={**editable(d), "stage": "won"}).json()
     assert won["close_date"] == fixed_today.isoformat() and won["probability"] == 100
     d = known_client.get("/api/deals/1").json()
-    lost = known_client.put("/api/deals/1", json={**d, "stage": "lost"}).json()
+    lost = known_client.put("/api/deals/1", json={**editable(d), "stage": "lost"}).json()
     assert lost["close_date"] == fixed_today.isoformat() and lost["probability"] == 0
 
 
 def test_close_date_editable_after_won(known_client):
     d = known_client.get("/api/deals/4").json()
-    r = known_client.put("/api/deals/4", json={**d, "close_date": "2026-12-01"}).json()
+    r = known_client.put("/api/deals/4", json={**editable(d), "close_date": "2026-12-01"}).json()
     assert r["close_date"] == "2026-12-01" and r["stage"] == "won"
 
 
 def test_leaving_won_keeps_the_date(known_client):
     d = known_client.get("/api/deals/5").json()
-    r = known_client.put("/api/deals/5", json={**d, "stage": "negotiation"}).json()
+    r = known_client.put("/api/deals/5", json={**editable(d), "stage": "negotiation"}).json()
     assert r["close_date"] == "2026-10-15" and r["probability"] == 75 and r["late"] is True
 
 

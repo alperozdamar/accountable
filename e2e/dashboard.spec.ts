@@ -1,6 +1,6 @@
-import { apiGet, expect, isoDay, keyboardMove, reseed, test } from "./fixtures";
+import { apiGet, expect, isoDay, keyboardMove, startSignedIn, test } from "./fixtures";
 
-test.beforeEach(reseed);
+test.beforeEach(startSignedIn);
 
 const moneyNumber = (text: string | null) => Number((text ?? "").replace(/[^0-9]/g, ""));
 

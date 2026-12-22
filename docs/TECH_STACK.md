@@ -7,7 +7,15 @@ The frontend gets its data from the backend's JSON API. The backend keeps the da
 
 Prefer popular, well-supported libraries to custom code, such as for the data tables, the charts and the drag-and-drop pipeline. Don't hand-roll what a mature library does well.
 
-For now it runs locally. Later, Supabase will provide sign-in and the database, and the app will be deployed to Render.
+Supabase provides sign-in and, when `DATABASE_URL` is set, the Postgres database; without it the app uses the local SQLite file. The app is deployed to Render (`render.yaml`), where one process serves the API and the built frontend.
+
+Three dependencies came with sign-in, each approved in the plan of the `multi-user` change:
+
+- `psycopg[binary]` (backend): the Postgres driver SQLAlchemy uses to reach Supabase.
+- `PyJWT[crypto]` (backend): checks Supabase's token on every request against the key published at `{SUPABASE_URL}/auth/v1/.well-known/jwks.json`, so no secret is held.
+- `@supabase/supabase-js` (frontend): sign-in, the stored session and token refresh.
+
+Settings (`.env.example` lists them): `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `ALLOWED_HOSTS`. The backend refuses to start without the first three unless `ACCOUNTABLE_DB` is set, which tests, e2e and `npm run seed` use. The frontend reads the Supabase URL and key at build time.
 
 Commands are npm scripts in a `package.json` at the repo root, with `frontend/` as an npm workspace, so they work the same on Mac, Linux and Windows:
 
@@ -22,5 +30,7 @@ Testing will cover:
 1. Unit tests for the frontend, using Vitest
 2. Unit tests for the backend, using pytest
 3. End-to-end tests of the whole app in a browser, in `e2e/`, using Playwright Test (`@playwright/test`) with the installed Google Chrome. They start the app themselves, so `npm test` needs nothing else running.
+
+End-to-end tests sign in with a test-only token (`ACCOUNTABLE_TEST_AUTH=1`, SQLite only) and never reach Supabase.
 
 The tests use a database of their own, so running them never changes your data.

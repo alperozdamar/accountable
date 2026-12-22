@@ -3,6 +3,7 @@
 // Every step runs, so one run shows every problem; it fails if any step failed.
 import { spawnSync } from "node:child_process";
 import path from "node:path";
+import { strippedEnv } from "./env.mjs";
 import { bin, checkTools, root, run } from "./lib.mjs";
 
 checkTools();
@@ -35,7 +36,8 @@ if ((await run("uv", ["sync", "--quiet"])) !== 0) process.exit(1);
 const failed = [];
 for (const [name, command, args, options] of steps) {
   console.log(`\n=== ${name} ===\n`);
-  const code = await run(command, args, options);
+  // No step sees the real database or Supabase settings, so a check never depends on a `.env`.
+  const code = await run(command, args, { ...options, env: strippedEnv() });
   if (code !== 0) failed.push(name);
 }
 

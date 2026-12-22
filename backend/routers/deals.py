@@ -6,8 +6,9 @@ from fastapi import APIRouter, HTTPException, Response
 from sqlalchemy import Connection, delete, func, insert, select, update
 
 from .. import config
+from ..auth import CurrentUser, User
 from ..db import Conn, activities, contacts, deals, organizations
-from ..queries import deal_row, deal_rows, exists, require, timeline
+from ..queries import created_by, deal_row, deal_rows, exists, require, timeline, updated_by
 from ..rules import USUAL_PROBABILITY, apply_stage_rules, position_at_top, position_between, renumber, stage_change_text
 from ..schemas import DealIn, MoveIn, PathId
 
@@ -34,7 +35,9 @@ def _top_position(conn: Connection, stage: str, exclude_id: int | None = None) -
     return position_at_top(conn.execute(stmt).scalar_one())
 
 
-def _log_stage_change(conn: Connection, deal: dict, from_stage: str, to_stage: str, contact_id: int | None) -> None:
+def _log_stage_change(
+    conn: Connection, deal: dict, from_stage: str, to_stage: str, contact_id: int | None, user: User
+) -> None:
     stamp = config.now()
     conn.execute(
         insert(activities).values(
@@ -48,6 +51,7 @@ def _log_stage_change(conn: Connection, deal: dict, from_stage: str, to_stage: s
             to_stage=to_stage,
             follow_up_date=None,
             follow_up_done=False,
+            **created_by(user),
             created_at=stamp,
             updated_at=stamp,
         )
@@ -60,7 +64,7 @@ def list_deals(conn: Conn, stage: Stage | None = None) -> list[dict]:
 
 
 @router.post("", status_code=201)
-def add_deal(body: DealIn, conn: Conn) -> dict:
+def add_deal(body: DealIn, conn: Conn, user: CurrentUser) -> dict:
     _check_links(conn, body.organization_id, body.contact_id)
     values = body.model_dump()
     if values["probability"] is None:
@@ -69,7 +73,13 @@ def add_deal(body: DealIn, conn: Conn) -> dict:
     # A new deal goes to the top of its column (R32), and gets no stage-change entry (R27).
     new_id = conn.execute(
         insert(deals)
-        .values(**values, position=_top_position(conn, body.stage), created_at=stamp, updated_at=stamp)
+        .values(
+            **values,
+            **created_by(user),
+            position=_top_position(conn, body.stage),
+            created_at=stamp,
+            updated_at=stamp,
+        )
         .returning(deals.c.id)
     ).scalar_one()
     return deal_row(conn, new_id)
@@ -83,7 +93,7 @@ def read_deal(deal_id: PathId, conn: Conn) -> dict:
 
 
 @router.put("/{deal_id}")
-def edit_deal(deal_id: PathId, body: DealIn, conn: Conn) -> dict:
+def edit_deal(deal_id: PathId, body: DealIn, conn: Conn, user: CurrentUser) -> dict:
     old = require(conn, deals, deal_id, "deal")
     _check_links(conn, body.organization_id, body.contact_id)
     outcome = apply_stage_rules(
@@ -95,12 +105,14 @@ def edit_deal(deal_id: PathId, body: DealIn, conn: Conn) -> dict:
         today=config.today(),
     )
     values = body.model_dump()
-    values.update(probability=outcome.probability, close_date=outcome.close_date, updated_at=config.now())
+    values.update(
+        probability=outcome.probability, close_date=outcome.close_date, **updated_by(user), updated_at=config.now()
+    )
     if body.stage != old["stage"]:
         values["position"] = _top_position(conn, body.stage, exclude_id=deal_id)
     conn.execute(update(deals).where(deals.c.id == deal_id).values(**values))
     if body.stage != old["stage"]:
-        _log_stage_change(conn, {"id": deal_id, "name": body.name}, old["stage"], body.stage, body.contact_id)
+        _log_stage_change(conn, {"id": deal_id, "name": body.name}, old["stage"], body.stage, body.contact_id, user)
     return deal_row(conn, deal_id)
 
 
@@ -128,7 +140,7 @@ def _current_neighbours(conn: Connection, deal: dict) -> tuple[int | None, int |
 
 
 @router.post("/{deal_id}/move")
-def move_deal(deal_id: PathId, body: MoveIn, conn: Conn) -> dict:
+def move_deal(deal_id: PathId, body: MoveIn, conn: Conn, user: CurrentUser) -> dict:
     deal = require(conn, deals, deal_id, "deal")
 
     if body.stage == deal["stage"] and (body.above_id, body.below_id) == _current_neighbours(conn, deal):
@@ -156,7 +168,7 @@ def move_deal(deal_id: PathId, body: MoveIn, conn: Conn) -> dict:
             conn.execute(update(deals).where(deals.c.id == other_id).values(position=pos))
         position = position_between(fresh.get(body.above_id), fresh.get(body.below_id))
 
-    values: dict = {"position": position, "updated_at": config.now()}
+    values: dict = {"position": position, **updated_by(user), "updated_at": config.now()}
     if body.stage != deal["stage"]:
         outcome = apply_stage_rules(
             old_stage=deal["stage"],
@@ -167,7 +179,7 @@ def move_deal(deal_id: PathId, body: MoveIn, conn: Conn) -> dict:
             today=config.today(),
         )
         values.update(stage=body.stage, probability=outcome.probability, close_date=outcome.close_date)
-        _log_stage_change(conn, deal, deal["stage"], body.stage, deal["contact_id"])
+        _log_stage_change(conn, deal, deal["stage"], body.stage, deal["contact_id"], user)
     conn.execute(update(deals).where(deals.c.id == deal_id).values(**values))
     return deal_row(conn, deal_id)
 

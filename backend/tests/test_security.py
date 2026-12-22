@@ -1,7 +1,9 @@
 import pytest
 from fastapi.testclient import TestClient
 
+from backend.config import Settings
 from backend.main import create_app
+from backend.tests.conftest import bearer
 
 ROUTES = [
     ("get", "/api/health", None),
@@ -31,9 +33,9 @@ def test_reset_route_is_404_without_the_flag(known_client):
     assert len(known_client.get("/api/organizations").json()) == 3
 
 
-def test_reset_route_works_with_the_flag(db_file, monkeypatch):
+def test_reset_route_works_with_the_flag(db_file, test_auth, monkeypatch):
     monkeypatch.setenv("ACCOUNTABLE_TEST_RESET", "1")
-    with TestClient(create_app(db_file, seed_if_empty=False)) as c:
+    with TestClient(create_app(db_file, seed_if_empty=False), headers=bearer()) as c:
         assert c.get("/api/organizations").json() == []
         r = c.post("/api/test/reset")
         assert r.status_code == 200
@@ -101,3 +103,67 @@ def test_allowed_hosts_are_only_this_computer():
 
     # The tests add "testserver" for TestClient; the real list is fixed in main.py.
     assert set(main.ALLOWED_HOSTS) - {"testserver"} == {"127.0.0.1", "localhost"}
+
+
+def test_a_render_hostname_is_answered_when_set_and_others_still_are_not(db_file):
+    settings = Settings(allowed_host="accountable.onrender.com")
+    with TestClient(create_app(db_file, seed_if_empty=False, settings=settings)) as c:
+        assert c.get("/api/health", headers={"Host": "accountable.onrender.com"}).status_code == 200
+        assert c.get("/api/health", headers={"Host": "Accountable.onrender.com:443"}).status_code == 200
+        assert c.get("/api/health", headers={"Host": "localhost:8000"}).status_code == 200
+        for host in ("attacker.example", "accountable.onrender.com.attacker.example", "other.onrender.com"):
+            assert c.get("/api/health", headers={"Host": host}).status_code == 400, host
+
+
+def test_a_missing_host_header_is_refused(db_file):
+    with TestClient(create_app(db_file, seed_if_empty=False, settings=Settings())) as c:
+        assert c.get("/api/health", headers={"Host": ""}).status_code == 400
+
+
+@pytest.fixture
+def built_client(db_file, tmp_path):
+    dist = tmp_path / "dist"
+    (dist / "assets").mkdir(parents=True)
+    (dist / "index.html").write_text("<!doctype html><title>Accountable</title>")
+    (dist / "assets" / "app.js").write_text("console.log('app')")
+    (tmp_path / "secret.txt").write_text("not for the web")
+    app = create_app(db_file, seed_if_empty=False, settings=Settings(frontend_dist=dist))
+    with TestClient(app) as c:
+        yield c
+
+
+@pytest.mark.parametrize("path", ["/", "/deals/3", "/organizations", "/no/such/page"])
+def test_the_built_frontend_is_served_for_every_page(built_client, path):
+    r = built_client.get(path)
+    assert r.status_code == 200
+    assert "<title>Accountable</title>" in r.text
+
+
+def test_built_files_are_served_as_they_are(built_client):
+    r = built_client.get("/assets/app.js")
+    assert r.status_code == 200
+    assert r.text == "console.log('app')"
+
+
+def test_unknown_api_paths_are_a_json_404_not_the_frontend(built_client):
+    for path in ("/api/nothing", "/api/nothing/at/all", "/api"):
+        r = built_client.get(path)
+        assert r.status_code == 404, path
+        assert r.json() == {"detail": "Not found."}
+
+
+def test_files_outside_the_build_are_never_served(built_client):
+    r = built_client.get("/..%2fsecret.txt")
+    assert "not for the web" not in r.text
+    r = built_client.get("/assets/../../secret.txt")
+    assert "not for the web" not in r.text
+
+
+def test_without_a_build_every_page_is_a_404(db_file, tmp_path):
+    settings = Settings(frontend_dist=tmp_path / "missing")
+    with TestClient(create_app(db_file, seed_if_empty=False, settings=settings)) as c:
+        assert c.get("/deals/3").status_code == 404
+
+
+def test_the_frontend_is_not_a_way_around_the_sign_in(built_client):
+    assert built_client.get("/api/organizations").status_code == 401

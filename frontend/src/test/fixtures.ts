@@ -28,6 +28,7 @@ export function organization(fields: Partial<Organization> & Pick<Organization, 
     open_value: 0,
     created_at: STAMP,
     updated_at: STAMP,
+    created_by_email: null,
     ...fields,
   };
 }
@@ -43,6 +44,7 @@ export function contact(
     status: "lead",
     created_at: STAMP,
     updated_at: STAMP,
+    created_by_email: null,
     ...fields,
   };
 }
@@ -65,6 +67,7 @@ export function deal(fields: Partial<Deal> & Pick<Deal, "id" | "name">): Deal {
     position: fields.id * 1000,
     created_at: STAMP,
     updated_at: STAMP,
+    created_by_email: null,
     ...fields,
   };
 }
@@ -84,6 +87,8 @@ export function activity(fields: Partial<Activity> & Pick<Activity, "id" | "desc
     to_stage: null,
     follow_up_date: null,
     follow_up_done: false,
+    created_at: STAMP,
+    created_by_email: null,
     ...fields,
   };
 }

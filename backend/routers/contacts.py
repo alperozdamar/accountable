@@ -6,8 +6,9 @@ from fastapi import APIRouter, HTTPException, Response
 from sqlalchemy import Connection, delete, func, insert, select, update
 
 from .. import config
+from ..auth import CurrentUser
 from ..db import Conn, activities, contacts, deals, organizations
-from ..queries import contact_rows, deal_rows, exists, require, timeline
+from ..queries import contact_rows, created_by, deal_rows, exists, require, timeline, updated_by
 from ..schemas import ContactIn, PathId
 
 router = APIRouter(prefix="/contacts", tags=["contacts"])
@@ -31,11 +32,13 @@ def list_contacts(
 
 
 @router.post("", status_code=201)
-def add_contact(body: ContactIn, conn: Conn) -> dict:
+def add_contact(body: ContactIn, conn: Conn, user: CurrentUser) -> dict:
     _check_organization(conn, body.organization_id)
     stamp = config.now()
     new_id = conn.execute(
-        insert(contacts).values(**body.model_dump(), created_at=stamp, updated_at=stamp).returning(contacts.c.id)
+        insert(contacts)
+        .values(**body.model_dump(), **created_by(user), created_at=stamp, updated_at=stamp)
+        .returning(contacts.c.id)
     ).scalar_one()
     return _row(conn, new_id)
 
@@ -50,11 +53,15 @@ def read_contact(contact_id: PathId, conn: Conn) -> dict:
 
 
 @router.put("/{contact_id}")
-def edit_contact(contact_id: PathId, body: ContactIn, conn: Conn) -> dict:
+def edit_contact(contact_id: PathId, body: ContactIn, conn: Conn, user: CurrentUser) -> dict:
     require(conn, contacts, contact_id, "contact")
     _check_organization(conn, body.organization_id)
     stamp = config.now()
-    conn.execute(update(contacts).where(contacts.c.id == contact_id).values(**body.model_dump(), updated_at=stamp))
+    conn.execute(
+        update(contacts)
+        .where(contacts.c.id == contact_id)
+        .values(**body.model_dump(), **updated_by(user), updated_at=stamp)
+    )
     # A deal's main contact must work at the deal's organization. When someone moves (R14 asks
     # for this before deleting an organization), their deals there lose them as main contact,
     # so those deals stay editable. The deals and their history are kept.
@@ -65,7 +72,7 @@ def edit_contact(contact_id: PathId, body: ContactIn, conn: Conn) -> dict:
             deals.c.organization_id.is_not(None),
             deals.c.organization_id != body.organization_id,
         )
-        .values(contact_id=None, updated_at=stamp)
+        .values(contact_id=None, **updated_by(user), updated_at=stamp)
     )
     return _row(conn, contact_id)
 

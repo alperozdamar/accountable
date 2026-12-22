@@ -33,8 +33,21 @@ PathId = Annotated[int, Path(ge=1, le=MAX_ID)]
 EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
+# Set by the backend from the sign-in, never from a request (R69).
+USER_COLUMNS = ("created_by_id", "created_by_email", "updated_by_id", "updated_by_email")
+
+
 class Body(BaseModel):
     model_config = ConfigDict(extra="ignore", str_strip_whitespace=True)
+
+    @model_validator(mode="before")
+    @classmethod
+    def refuse_user_columns(cls, data):
+        if isinstance(data, dict):
+            for column in USER_COLUMNS:
+                if column in data:
+                    raise ValueError(f"{column} is set by the app and can't be sent")
+        return data
 
 
 class OrganizationIn(Body):

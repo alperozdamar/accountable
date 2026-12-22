@@ -8,7 +8,9 @@
     <script>
       // Sets the saved mode before the first paint, so a reload never flashes the wrong one.
       try {
-        if (localStorage.getItem("accountable-theme") === "dark") document.documentElement.dataset.theme = "dark";
+        var saved = localStorage.getItem("accountable-theme");
+        if (saved === "dark" || (saved === "system" && matchMedia("(prefers-color-scheme: dark)").matches))
+          document.documentElement.dataset.theme = "dark";
       } catch (e) {}
     </script>
   </head>

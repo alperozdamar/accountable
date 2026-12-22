@@ -9,6 +9,8 @@ Run `python -m backend.seed` (or `npm run seed`) to wipe the database and reseed
 from __future__ import annotations
 
 import calendar
+import os
+import sys
 from datetime import date, datetime, time, timedelta
 
 from sqlalchemy import Connection, Engine, delete, insert, table
@@ -594,7 +596,16 @@ def wipe(conn: Connection) -> None:
     for t in (activities, deals, contacts, organizations):
         conn.execute(delete(t))
     # Start ids from 1 again after a full reset.
-    conn.execute(delete(table("sqlite_sequence")))
+    if conn.dialect.name == "sqlite":
+        conn.execute(delete(table("sqlite_sequence")))
+
+
+def _continue_ids_after_the_sample_data(conn: Connection) -> None:
+    """Postgres hands out ids from a counter the explicit ids above didn't move."""
+    if conn.dialect.name != "postgresql":
+        return
+    for t in (organizations, contacts, deals, activities):
+        conn.exec_driver_sql(f"SELECT setval(pg_get_serial_sequence('{t.name}', 'id'), (SELECT max(id) FROM {t.name}))")
 
 
 def seed(engine: Engine) -> dict[str, int]:
@@ -606,10 +617,15 @@ def seed(engine: Engine) -> dict[str, int]:
         for t in (organizations, contacts, deals, activities):
             batch = [{**r, "created_at": stamp, "updated_at": stamp} for r in rows[t.name]]
             conn.execute(insert(t), batch)
+        _continue_ids_after_the_sample_data(conn)
     return {name: len(batch) for name, batch in rows.items()}
 
 
 def main() -> None:
+    if os.environ.get("DATABASE_URL"):
+        sys.exit(
+            "Refusing to reseed: DATABASE_URL is set, and seeding wipes every record. It only resets the local file."
+        )
     engine = make_engine()
     migrate(engine)
     counts = seed(engine)

@@ -8,8 +8,18 @@ from fastapi import HTTPException
 from sqlalchemy import Connection, Table, and_, case, func, literal, select, true
 
 from . import config
+from .auth import User
 from .db import activities, contacts, deals, organizations
 from .rules import OPEN_STAGES, expected_revenue, is_late
+
+
+def updated_by(user: User) -> dict[str, str]:
+    return {"updated_by_id": user.id, "updated_by_email": user.email}
+
+
+def created_by(user: User) -> dict[str, str]:
+    """The columns to set when a record is added: the user is both its author and its last editor."""
+    return {"created_by_id": user.id, "created_by_email": user.email, **updated_by(user)}
 
 
 def require(conn: Connection, table: Table, record_id: int, label: str) -> dict[str, Any]:

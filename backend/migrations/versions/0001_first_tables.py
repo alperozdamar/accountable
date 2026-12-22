@@ -21,17 +21,28 @@ def _timestamps() -> list[sa.Column]:
     ]
 
 
+def _organization_name(on_sqlite: bool) -> sa.Column:
+    # SQLite compares names without regard to case with NOCASE. Postgres has no such collation,
+    # so it gets a unique index on lower(name) instead (below).
+    if on_sqlite:
+        return sa.Column("name", sa.String(200, collation="NOCASE"), nullable=False, unique=True)
+    return sa.Column("name", sa.String(200), nullable=False)
+
+
 def upgrade() -> None:
+    on_sqlite = op.get_context().dialect.name == "sqlite"
     op.create_table(
         "organizations",
         sa.Column("id", sa.Integer(), primary_key=True),
-        sa.Column("name", sa.String(200, collation="NOCASE"), nullable=False, unique=True),
+        _organization_name(on_sqlite),
         sa.Column("website", sa.String(2000), nullable=False),
         sa.Column("industry", sa.String(100), nullable=False),
         sa.Column("notes", sa.Text(), nullable=False),
         *_timestamps(),
         sqlite_autoincrement=True,
     )
+    if not on_sqlite:
+        op.create_index("ux_organizations_name_lower", "organizations", [sa.text("lower(name)")], unique=True)
     op.create_table(
         "contacts",
         sa.Column("id", sa.Integer(), primary_key=True),
@@ -84,7 +95,7 @@ def upgrade() -> None:
         sa.Column("from_stage", sa.String(20), nullable=True),
         sa.Column("to_stage", sa.String(20), nullable=True),
         sa.Column("follow_up_date", sa.Date(), nullable=True),
-        sa.Column("follow_up_done", sa.Boolean(), nullable=False, server_default="0"),
+        sa.Column("follow_up_done", sa.Boolean(), nullable=False, server_default=sa.false()),
         *_timestamps(),
         sqlite_autoincrement=True,
     )

@@ -1,6 +1,16 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
-import { afterEach, vi } from "vitest";
+import { afterEach, beforeEach, vi } from "vitest";
+import { fakeMatchMedia, resetDeviceColorScheme } from "./colorScheme";
+import { resetFakeSupabase } from "./supabase";
+
+// No test reaches Supabase: every one gets the fake client, signed in unless it says otherwise.
+vi.mock("../lib/supabase", async () => ({ supabase: (await import("./supabase")).fakeSupabase }));
+beforeEach(() => {
+  resetFakeSupabase();
+  resetDeviceColorScheme();
+  vi.stubGlobal("matchMedia", fakeMatchMedia);
+});
 
 afterEach(() => cleanup());
 

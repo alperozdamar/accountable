@@ -1,6 +1,6 @@
-import { expect, reseed, test } from "./fixtures";
+import { expect, signIn, startSignedIn, test } from "./fixtures";
 
-test.beforeEach(reseed);
+test.beforeEach(startSignedIn);
 
 test("a change made in the browser is still there after a reload and in a new browser", async ({ page, browser }) => {
   await page.goto("/organizations");
@@ -16,6 +16,7 @@ test("a change made in the browser is still there after a reload and in a new br
 
   const context = await browser.newContext();
   const other = await context.newPage();
+  await signIn(other);
   await other.goto("/organizations");
   await other.getByRole("cell", { name: "Persisted Partners", exact: true }).click();
   await expect(other.getByText("Added in one browser, read in another.")).toBeVisible();

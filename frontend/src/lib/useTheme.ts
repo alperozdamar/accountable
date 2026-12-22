@@ -1,12 +1,11 @@
 import { useCallback, useState } from "react";
-import { applyTheme, currentTheme, type Theme } from "./theme";
+import { applyChoice, readStoredChoice, type ThemeChoice } from "./theme";
 
-export function useTheme(): [Theme, () => void] {
-  const [theme, setTheme] = useState<Theme>(currentTheme);
-  const toggleTheme = useCallback(() => {
-    const next: Theme = currentTheme() === "dark" ? "light" : "dark";
-    applyTheme(next);
-    setTheme(next);
+export function useTheme(): [ThemeChoice, (choice: ThemeChoice) => void] {
+  const [choice, setChoice] = useState<ThemeChoice>(readStoredChoice);
+  const choose = useCallback((next: ThemeChoice) => {
+    applyChoice(next);
+    setChoice(next);
   }, []);
-  return [theme, toggleTheme];
+  return [choice, choose];
 }

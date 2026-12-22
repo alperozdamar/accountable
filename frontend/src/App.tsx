@@ -1,5 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createBrowserRouter, RouterProvider, type RouteObject } from "react-router";
+import { AuthProvider } from "./auth/AuthProvider";
+import { RequireSignIn } from "./auth/RequireSignIn";
 import { Shell } from "./components/Shell";
 import { ToastProvider } from "./components/Toast";
 import { ContactPage } from "./pages/ContactPage";
@@ -43,9 +45,13 @@ const router = createBrowserRouter(routes);
 export function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <ToastProvider>
-        <RouterProvider router={router} />
-      </ToastProvider>
+      <AuthProvider>
+        <RequireSignIn>
+          <ToastProvider>
+            <RouterProvider router={router} />
+          </ToastProvider>
+        </RequireSignIn>
+      </AuthProvider>
     </QueryClientProvider>
   );
 }

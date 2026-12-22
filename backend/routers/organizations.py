@@ -5,8 +5,9 @@ from sqlalchemy import Connection, delete, func, insert, select, update
 from sqlalchemy.exc import IntegrityError
 
 from .. import config
+from ..auth import CurrentUser
 from ..db import Conn, contacts, deals, organizations
-from ..queries import contact_rows, deal_rows, organization_rows, require
+from ..queries import contact_rows, created_by, deal_rows, organization_rows, require, updated_by
 from ..schemas import OrganizationIn, PathId
 
 router = APIRouter(prefix="/organizations", tags=["organizations"])
@@ -53,10 +54,10 @@ def list_organizations(conn: Conn) -> list[dict]:
 
 
 @router.post("", status_code=201)
-def add_organization(body: OrganizationIn, conn: Conn) -> dict:
+def add_organization(body: OrganizationIn, conn: Conn, user: CurrentUser) -> dict:
     _check_unique(conn, body.name)
     stamp = config.now()
-    stmt = insert(organizations).values(**body.model_dump(), created_at=stamp, updated_at=stamp)
+    stmt = insert(organizations).values(**body.model_dump(), **created_by(user), created_at=stamp, updated_at=stamp)
     new_id = _save(conn, stmt.returning(organizations.c.id), body.name).scalar_one()
     return organization_rows(conn, new_id)[0]
 
@@ -71,14 +72,14 @@ def read_organization(organization_id: PathId, conn: Conn) -> dict:
 
 
 @router.put("/{organization_id}")
-def edit_organization(organization_id: PathId, body: OrganizationIn, conn: Conn) -> dict:
+def edit_organization(organization_id: PathId, body: OrganizationIn, conn: Conn, user: CurrentUser) -> dict:
     require(conn, organizations, organization_id, "organization")
     _check_unique(conn, body.name, organization_id)
     _save(
         conn,
         update(organizations)
         .where(organizations.c.id == organization_id)
-        .values(**body.model_dump(), updated_at=config.now()),
+        .values(**body.model_dump(), **updated_by(user), updated_at=config.now()),
         body.name,
     )
     return organization_rows(conn, organization_id)[0]

@@ -1,6 +1,7 @@
 from sqlalchemy import select
 
 from backend.db import deals, make_engine
+from backend.tests.conftest import editable
 
 
 def test_add_read_list_edit(client):
@@ -79,7 +80,7 @@ def test_delete_with_contacts_refused_and_changes_nothing(known_client):
 def test_delete_without_contacts_keeps_deals(known_client, db_file):
     # Move Beta's only contact away, then delete Beta: its deals stay, with no organization.
     contact = known_client.get("/api/contacts/3").json()
-    known_client.put("/api/contacts/3", json={**contact, "organization_id": 3})
+    known_client.put("/api/contacts/3", json={**editable(contact), "organization_id": 3})
     impact = known_client.get("/api/organizations/2/delete-impact").json()
     assert impact == {"can_delete": True, "contacts": 0, "deals": 3, "message": None}
     assert known_client.delete("/api/organizations/2").status_code == 204

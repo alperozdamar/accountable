@@ -1,7 +1,19 @@
 // npm run dev: start the API and the web app together.
+import { missingSettings } from "./env.mjs";
 import { bin, checkTools, run } from "./lib.mjs";
 
 checkTools();
+
+// Fail early, naming what is missing, before anything starts (R77). Settings come from the
+// environment or the git-ignored .env; see .env.example.
+const missing = missingSettings();
+if (missing.length) {
+  console.error(
+    `Accountable can't start: ${missing.join(", ")} ${missing.length === 1 ? "is" : "are"} not set.\n` +
+      "Copy .env.example to .env and fill them in (see the README), or set them in your environment.",
+  );
+  process.exit(1);
+}
 
 if ((await run("uv", ["sync"])) !== 0) process.exit(1);
 

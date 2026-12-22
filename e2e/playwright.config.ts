@@ -36,6 +36,12 @@ export default defineConfig({
       env: {
         ACCOUNTABLE_DB: path.join(root, "data", "e2e.db"),
         ACCOUNTABLE_TEST_RESET: "1",
+        // The test-only sign-in (R83). No Supabase settings and no DATABASE_URL: the API
+        // runs on SQLite and never reaches Supabase.
+        ACCOUNTABLE_TEST_AUTH: "1",
+        DATABASE_URL: "",
+        SUPABASE_URL: "",
+        SUPABASE_PUBLISHABLE_KEY: "",
       },
     },
     {
@@ -48,6 +54,9 @@ export default defineConfig({
       env: {
         API_PORT: String(API_PORT),
         WEB_PORT: String(WEB_PORT),
+        // Dummy settings for the build; this address is never reachable (see fixtures.ts).
+        SUPABASE_URL: "http://e2e-project.invalid",
+        SUPABASE_PUBLISHABLE_KEY: "dummy-key-never-used",
       },
     },
   ],

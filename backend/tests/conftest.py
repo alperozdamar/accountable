@@ -11,8 +11,20 @@ from sqlalchemy import insert
 from backend import config
 from backend.db import activities, contacts, deals, make_engine, migrate, organizations
 from backend.main import create_app
+from backend.schemas import USER_COLUMNS
 
 TODAY = date(2026, 12, 9)  # a Wednesday
+ANN = "ann@example.com"
+
+
+def bearer(email: str = ANN) -> dict[str, str]:
+    """The test-only sign-in header (R83), for an app started with ACCOUNTABLE_TEST_AUTH=1."""
+    return {"Authorization": f"Bearer test:{email}"}
+
+
+def editable(record: dict) -> dict:
+    """A record read from the API, as a form would send it back: without the columns the app sets."""
+    return {k: v for k, v in record.items() if k not in USER_COLUMNS}
 
 
 @pytest.fixture(autouse=True)
@@ -34,8 +46,15 @@ def test_client_host(monkeypatch):
 def db_file(tmp_path, monkeypatch):
     path = tmp_path / "test.db"
     monkeypatch.setenv("ACCOUNTABLE_DB", str(path))
-    monkeypatch.delenv("ACCOUNTABLE_TEST_RESET", raising=False)
+    for name in ("ACCOUNTABLE_TEST_RESET", "ACCOUNTABLE_TEST_AUTH", "DATABASE_URL", "ALLOWED_HOSTS"):
+        monkeypatch.delenv(name, raising=False)
     return path
+
+
+@pytest.fixture
+def test_auth(db_file, monkeypatch):
+    """Turns on the test-only sign-in, as the e2e web server does."""
+    monkeypatch.setenv("ACCOUNTABLE_TEST_AUTH", "1")
 
 
 @pytest.fixture
@@ -47,16 +66,23 @@ def engine(db_file):
 
 
 @pytest.fixture
-def client(db_file):
-    """An app on an empty, migrated database."""
+def client(db_file, test_auth):
+    """An app on an empty, migrated database, signed in as ann@example.com."""
+    with TestClient(create_app(db_file, seed_if_empty=False), headers=bearer()) as c:
+        yield c
+
+
+@pytest.fixture
+def signed_out_client(db_file, test_auth):
+    """The same app with no token."""
     with TestClient(create_app(db_file, seed_if_empty=False)) as c:
         yield c
 
 
 @pytest.fixture
-def seeded_client(db_file):
-    """An app on a new database, which it fills with the sample data."""
-    with TestClient(create_app(db_file)) as c:
+def seeded_client(db_file, test_auth):
+    """An app on a new database, which it fills with the sample data, signed in as ann@example.com."""
+    with TestClient(create_app(db_file), headers=bearer()) as c:
         yield c
 
 
@@ -304,11 +330,11 @@ def load_known(engine) -> None:
 
 
 @pytest.fixture
-def known_client(db_file):
+def known_client(db_file, test_auth):
     """An app on a database holding the small known data set."""
     eng = make_engine(db_file)
     migrate(eng)
     load_known(eng)
     eng.dispose()
-    with TestClient(create_app(db_file, seed_if_empty=False)) as c:
+    with TestClient(create_app(db_file, seed_if_empty=False), headers=bearer()) as c:
         yield c

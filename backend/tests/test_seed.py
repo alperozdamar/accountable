@@ -1,11 +1,12 @@
 from collections import Counter
 from datetime import timedelta
 
+import pytest
 from sqlalchemy import select
 
 from backend import config
 from backend.db import activities, contacts, deals, organizations
-from backend.seed import build, seed
+from backend.seed import build, main, seed
 
 
 def _rows(engine, table):
@@ -129,3 +130,19 @@ def test_dates_follow_the_day_it_runs(fixed_today):
         if d["stage"] in ("new", "qualified", "proposal", "negotiation") and d["close_date"] < later
     ]
     assert len(late) >= 4
+
+
+def test_seed_command_refuses_when_database_url_is_set(monkeypatch, db_file):
+    monkeypatch.setenv("DATABASE_URL", "postgresql://db.example/accountable")
+    with pytest.raises(SystemExit) as refusal:
+        main()
+    assert "DATABASE_URL" in str(refusal.value)
+    assert not db_file.exists()
+
+
+def test_seeded_records_have_no_user(engine):
+    seed(engine)
+    for t in (organizations, contacts, deals, activities):
+        for row in _rows(engine, t):
+            assert row["created_by_id"] is None and row["created_by_email"] is None
+            assert row["updated_by_id"] is None and row["updated_by_email"] is None

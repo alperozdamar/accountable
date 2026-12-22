@@ -1,6 +1,6 @@
-import { expect, firstColumn, isoDay, reseed, test } from "./fixtures";
+import { expect, firstColumn, isoDay, startSignedIn, test } from "./fixtures";
 
-test.beforeEach(reseed);
+test.beforeEach(startSignedIn);
 
 test("organizations: add, search, sort, edit, delete, and every change survives a reload", async ({ page }) => {
   await page.goto("/organizations");

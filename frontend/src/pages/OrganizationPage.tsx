@@ -2,6 +2,7 @@ import { ChevronLeft } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useOrganization } from "../api/hooks";
+import { AddedByRow } from "../components/AddedBy";
 import { DeleteRecordDialog } from "../components/DeleteRecordDialog";
 import { EmptyState } from "../components/EmptyState";
 import { LateLabel, StageLabel, StatusLabel } from "../components/Labels";
@@ -76,6 +77,7 @@ export function OrganizationPage() {
                 <dt>Notes</dt>
                 <dd className="notes">{org.notes || <span className="muted">No notes</span>}</dd>
               </div>
+              <AddedByRow email={org.created_by_email} createdAt={org.created_at} />
             </dl>
           </section>
         </div>

@@ -4,6 +4,82 @@ import { expect, test as base, type Locator, type Page } from "@playwright/test"
 
 export const API = "http://127.0.0.1:8001/api";
 
+// The test-only sign-in (R83): the API takes `test:<email>` as a token when it runs with
+// ACCOUNTABLE_TEST_AUTH=1 on SQLite. The dummy Supabase address below is given to Vite by
+// playwright.config.ts and is never reachable; supabase-js keeps its session under a key made
+// from the first part of that address's host, so a stored session is found without any call.
+export const TEST_USER = "ann@example.com";
+const SUPABASE_REF = "e2e-project";
+export const SESSION_KEY = `sb-${SUPABASE_REF}-auth-token`;
+
+export function testToken(email: string = TEST_USER): string {
+  return `test:${email}`;
+}
+
+const authHeaders = (email: string): Record<string, string> => ({ Authorization: `Bearer ${testToken(email)}` });
+
+/** The session supabase-js keeps in local storage, for a person signed in the test-only way. */
+export function testSession(email: string = TEST_USER): string {
+  const now = Math.floor(Date.now() / 1000);
+  const expiresAt = now + 10 * 365 * 24 * 3600;
+  return JSON.stringify({
+    access_token: testToken(email),
+    refresh_token: "e2e-refresh-token",
+    token_type: "bearer",
+    expires_in: expiresAt - now,
+    expires_at: expiresAt,
+    user: {
+      id: `e2e-${email}`,
+      aud: "authenticated",
+      role: "authenticated",
+      email,
+      app_metadata: {},
+      user_metadata: {},
+      created_at: "2026-01-01T00:00:00Z",
+    },
+  });
+}
+
+/**
+ * Signs the page in as `email` before anything loads, by putting a session in local storage.
+ * It is put there once per tab: after "Sign out" a reload stays signed out.
+ */
+export async function signIn(page: Page, email: string = TEST_USER): Promise<void> {
+  await page.addInitScript(
+    ([key, value]) => {
+      if (sessionStorage.getItem("e2e-signed-in")) return;
+      sessionStorage.setItem("e2e-signed-in", "1");
+      localStorage.setItem(key, value);
+    },
+    [SESSION_KEY, testSession(email)],
+  );
+}
+
+export const userMenuButton = (page: Page) => page.getByRole("button", { name: "User menu" });
+export const themeRadio = (page: Page, name: "Light" | "Dark" | "System") =>
+  page.getByRole("menuitemradio", { name, exact: true }).or(page.getByRole("radio", { name, exact: true }));
+export const signOutItem = (page: Page) =>
+  page.getByRole("menuitem", { name: "Sign out" }).or(page.getByRole("button", { name: "Sign out" }));
+
+/** Opens the user menu if it isn't open. */
+export async function openUserMenu(page: Page): Promise<void> {
+  if (!(await themeRadio(page, "Light").isVisible())) await userMenuButton(page).click();
+  await expect(themeRadio(page, "Light")).toBeVisible();
+}
+
+/** Picks a theme in the user menu, then closes the menu. */
+export async function chooseTheme(page: Page, name: "Light" | "Dark" | "System"): Promise<void> {
+  await openUserMenu(page);
+  await themeRadio(page, name).click();
+  await page.keyboard.press("Escape");
+}
+
+/** For `test.beforeEach`: the sample data, and a signed-in page. */
+export async function startSignedIn({ page }: { page: Page }): Promise<void> {
+  await reseed();
+  await signIn(page);
+}
+
 export const test = base.extend<{ consoleProblems: string[] }>({
   consoleProblems: async ({}, use) => {
     await use([]);
@@ -22,13 +98,13 @@ export const test = base.extend<{ consoleProblems: string[] }>({
 
 export { expect };
 
-export async function reseed() {
-  const res = await fetch(`${API}/test/reset`, { method: "POST" });
+export async function reseed(email: string = TEST_USER) {
+  const res = await fetch(`${API}/test/reset`, { method: "POST", headers: authHeaders(email) });
   if (!res.ok) throw new Error(`Reset failed: ${res.status}`);
 }
 
-export async function apiGet<T>(path: string): Promise<T> {
-  const res = await fetch(`${API}${path}`);
+export async function apiGet<T>(path: string, email: string = TEST_USER): Promise<T> {
+  const res = await fetch(`${API}${path}`, { headers: authHeaders(email) });
   if (!res.ok) throw new Error(`${path}: ${res.status}`);
   return (await res.json()) as T;
 }

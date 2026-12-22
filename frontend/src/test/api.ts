@@ -22,7 +22,9 @@ export function apiError(status: number, detail: string): Response {
   return json({ detail }, status);
 }
 
-function matchRoute(routes: Routes, method: string, path: string): { value: unknown; params: Params } | null {
+function matchRoute(routes: Routes, method: string, fullPath: string): { value: unknown; params: Params } | null {
+  const [path, query = ""] = fullPath.split("?");
+  const queryParams: Params = Object.fromEntries(new URLSearchParams(query)); // "?q=acm" reaches a handler as params.q
   for (const [key, value] of Object.entries(routes)) {
     const [routeMethod, pattern] = key.split(" ");
     if (routeMethod !== method) continue;
@@ -36,7 +38,8 @@ function matchRoute(routes: Routes, method: string, path: string): { value: unkn
         "$",
     );
     const found = regex.exec(path);
-    if (found) return { value, params: Object.fromEntries(names.map((n, i) => [n, found[i + 1]])) };
+    if (found)
+      return { value, params: { ...queryParams, ...Object.fromEntries(names.map((n, i) => [n, found[i + 1]])) } };
   }
   return null;
 }
@@ -47,10 +50,12 @@ function matchRoute(routes: Routes, method: string, path: string): { value: unkn
  */
 export function mockApi(routes: Routes) {
   const calls: ApiCall[] = [];
+  const authorizations: (string | null)[] = []; // the Authorization header of each call, in the same order
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const method = init?.method ?? "GET";
     const path = String(input).replace(/^\/api/, "");
     const body = typeof init?.body === "string" ? JSON.parse(init.body) : undefined;
+    authorizations.push(new Headers(init?.headers).get("Authorization"));
     calls.push({ method, path, body });
     const route = matchRoute(routes, method, path);
     if (!route) return apiError(404, "Not found.");
@@ -62,6 +67,7 @@ export function mockApi(routes: Routes) {
   vi.stubGlobal("fetch", fetchMock);
   return {
     calls,
+    authorizations,
     /** The requests sent with this method to paths starting with this prefix. */
     sent: (method: string, pathPrefix: string) =>
       calls.filter((c) => c.method === method && c.path.startsWith(pathPrefix)),

@@ -1,6 +1,7 @@
 // npm test: pytest, then Vitest, then Playwright. Stops at the first failure.
 //   --coverage  fail if unit test coverage is under 80% (backend and frontend)
 //   --unit      skip the end-to-end tests
+import { strippedEnv } from "./env.mjs";
 import { bin, checkTools, run } from "./lib.mjs";
 
 checkTools();
@@ -21,7 +22,8 @@ if ((await run("uv", ["sync", "--quiet"])) !== 0) process.exit(1);
 
 for (const [name, command, args] of steps) {
   console.log(`\n=== ${name} ===\n`);
-  const code = await run(command, args);
+  // Tests set their own values and never see the real database or Supabase settings.
+  const code = await run(command, args, { env: strippedEnv() });
   if (code !== 0) {
     console.error(`\n${name} failed.`);
     process.exit(code);

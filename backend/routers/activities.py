@@ -6,8 +6,9 @@ from fastapi import APIRouter, HTTPException, Query, Response
 from sqlalchemy import Connection, delete, insert, select, update
 
 from .. import config
+from ..auth import CurrentUser
 from ..db import Conn, activities, contacts, deals
-from ..queries import activity_row, activity_rows, exists, require
+from ..queries import activity_row, activity_rows, created_by, exists, require, updated_by
 from ..schemas import ActivityIn, DoneIn, PathId
 
 router = APIRouter(prefix="/activities", tags=["activities"])
@@ -49,13 +50,14 @@ def list_activities(
 
 
 @router.post("", status_code=201)
-def log_activity(body: ActivityIn, conn: Conn) -> dict:
+def log_activity(body: ActivityIn, conn: Conn, user: CurrentUser) -> dict:
     if body.contact_id is None and body.deal_id is None:
         raise HTTPException(422, "contact_id: Choose a contact or a deal for this activity.")
     contact_id, deal_id = _links(conn, body)
     stamp = config.now()
     values = body.model_dump()
     values.update(
+        **created_by(user),
         contact_id=contact_id,
         deal_id=deal_id,
         occurred_at=body.occurred_at or stamp,
@@ -67,11 +69,12 @@ def log_activity(body: ActivityIn, conn: Conn) -> dict:
 
 
 @router.put("/{activity_id}")
-def edit_activity(activity_id: PathId, body: ActivityIn, conn: Conn) -> dict:
+def edit_activity(activity_id: PathId, body: ActivityIn, conn: Conn, user: CurrentUser) -> dict:
     old = _editable(conn, activity_id)
     contact_id, deal_id = _links(conn, body)
     values = body.model_dump()
     values.update(
+        **updated_by(user),
         contact_id=contact_id,
         deal_id=deal_id,
         occurred_at=body.occurred_at or old["occurred_at"],
@@ -89,13 +92,13 @@ def delete_activity(activity_id: PathId, conn: Conn) -> Response:
 
 
 @router.post("/{activity_id}/done")
-def mark_done(activity_id: PathId, body: DoneIn, conn: Conn) -> dict:
+def mark_done(activity_id: PathId, body: DoneIn, conn: Conn, user: CurrentUser) -> dict:
     row = require(conn, activities, activity_id, "activity")
     if row["follow_up_date"] is None:
         raise HTTPException(409, "This activity has no follow-up to mark done.")
     conn.execute(
         update(activities)
         .where(activities.c.id == activity_id)
-        .values(follow_up_done=body.done, updated_at=config.now())
+        .values(follow_up_done=body.done, **updated_by(user), updated_at=config.now())
     )
     return activity_row(conn, activity_id)

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useContact } from "../api/hooks";
 import { ActivitySection } from "../components/ActivitySection";
+import { AddedByRow } from "../components/AddedBy";
 import { DeleteRecordDialog } from "../components/DeleteRecordDialog";
 import { EmptyState } from "../components/EmptyState";
 import { LateLabel, StageLabel, StatusLabel } from "../components/Labels";
@@ -77,6 +78,7 @@ export function ContactPage() {
                 <dt>Phone</dt>
                 <dd className="num">{contact.phone || <span className="muted">Not set</span>}</dd>
               </div>
+              <AddedByRow email={contact.created_by_email} createdAt={contact.created_at} />
             </dl>
           </section>
           <section className="panel" aria-labelledby="deals-heading">

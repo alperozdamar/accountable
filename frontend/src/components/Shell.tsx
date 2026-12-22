@@ -1,6 +1,6 @@
 import { Building2, DollarSign, Kanban, LayoutDashboard, Users } from "lucide-react";
 import { NavLink, Outlet } from "react-router";
-import { ThemeToggle } from "./ThemeToggle";
+import { TopBar } from "./TopBar";
 
 const SECTIONS = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
@@ -27,12 +27,14 @@ export function Shell() {
               </NavLink>
             ))}
           </nav>
-          <ThemeToggle />
         </div>
       </aside>
-      <main className="main">
-        <Outlet />
-      </main>
+      <div className="content">
+        <TopBar />
+        <main className="main">
+          <Outlet />
+        </main>
+      </div>
     </div>
   );
 }

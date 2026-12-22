@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useDeal } from "../api/hooks";
 import { ActivitySection } from "../components/ActivitySection";
+import { AddedByRow } from "../components/AddedBy";
 import { DeleteRecordDialog } from "../components/DeleteRecordDialog";
 import { LateLabel, StageLabel } from "../components/Labels";
 import { PageHeader } from "../components/PageHeader";
@@ -94,6 +95,7 @@ export function DealPage() {
                   )}
                 </dd>
               </div>
+              <AddedByRow email={deal.created_by_email} createdAt={deal.created_at} />
             </dl>
           </section>
         </div>

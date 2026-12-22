@@ -35,6 +35,7 @@ describe("the dashboard", () => {
     let send!: (value: unknown) => void;
     openDashboard({ "GET /dashboard": () => new Promise((resolve) => (send = resolve)) });
     expect(screen.getByText("Loading the dashboard")).toBeInTheDocument();
+    await vi.waitFor(() => expect(send).toBeDefined()); // the request waits for the session first
     send(dashboard);
     expect(await screen.findByRole("region", { name: "Open pipeline" })).toBeInTheDocument();
   });

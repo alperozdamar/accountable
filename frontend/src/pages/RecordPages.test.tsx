@@ -553,3 +553,48 @@ describe("unknown address", () => {
     expect(within(nav).queryByRole("link", { current: "page" })).not.toBeInTheDocument();
   });
 });
+
+describe("who added a record", () => {
+  it.each([
+    ["/organizations/1", "Acme Analytics"],
+    ["/contacts/1", "Rachel Kim"],
+    ["/deals/2", "Quality dashboards"],
+  ])("shows the email and date on %s", async (path, title) => {
+    mockApi({
+      ...sampleRoutes(),
+      "GET /organizations/:id": { ...organizationDetail(1), created_by_email: "sam@example.com" },
+      "GET /contacts/:id": { ...contactDetail(1), created_by_email: "sam@example.com" },
+      "GET /deals/:id": { ...dealDetail(2), created_by_email: "sam@example.com" },
+    });
+    renderAt(path);
+    await heading(title);
+    expect(within(detailValue("Added by")).getByText("sam@example.com")).toBeInTheDocument();
+    expect(within(detailValue("Added by")).getByText("Jan 1, 2026")).toBeInTheDocument();
+  });
+
+  it("says Sample data for a record the seed made", async () => {
+    mockApi(sampleRoutes());
+    renderAt("/organizations/1");
+    await heading("Acme Analytics");
+    expect(within(detailValue("Added by")).getByText("Sample data")).toBeInTheDocument();
+  });
+
+  it("names who added each timeline entry, including a stage move", async () => {
+    const note = activity({ id: 30, description: "Called back", deal_id: 2, created_by_email: "sam@example.com" });
+    const move = activity({
+      id: 31,
+      type: "stage_change",
+      description: "Moved from Proposal to Negotiation",
+      deal_id: 2,
+      from_stage: "proposal",
+      to_stage: "negotiation",
+      created_by_email: "kim@example.com",
+    });
+    mockApi({ ...sampleRoutes(), "GET /deals/:id": { ...dealDetail(2), timeline: [move, note] } });
+    renderAt("/deals/2");
+    await heading("Quality dashboards");
+    const [moveEntry, noteEntry] = timelineEntries();
+    expect(within(moveEntry).getByText("kim@example.com")).toBeInTheDocument();
+    expect(within(noteEntry).getByText("sam@example.com")).toBeInTheDocument();
+  });
+});

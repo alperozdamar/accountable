@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import type { Activity } from "../api/types";
 import { dateShort, isoDay, when } from "../lib/format";
 import { ACTIVITY_LABELS } from "../lib/stages";
+import { AddedByInline } from "./AddedBy";
 import { EmptyState } from "./EmptyState";
 import { StageLabel } from "./Labels";
 
@@ -113,6 +114,7 @@ export function Timeline({ activities, hide, onEdit, onDelete, onLog }: Props) {
             </div>
             <div className="side-col">
               <span className="when">{when(a.occurred_at)}</span>
+              <AddedByInline email={a.created_by_email} />
             </div>
           </li>
         ) : (
@@ -127,6 +129,7 @@ export function Timeline({ activities, hide, onEdit, onDelete, onLog }: Props) {
             </div>
             <div className="side-col">
               <span className="when">{when(a.occurred_at)}</span>
+              <AddedByInline email={a.created_by_email} />
               <div className="row-actions">
                 <button
                   type="button"

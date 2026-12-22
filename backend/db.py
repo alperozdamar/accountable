@@ -23,12 +23,25 @@ from sqlalchemy import (
     Text,
     create_engine,
     event,
+    false,
     func,
 )
+from sqlalchemy.engine import make_url
 
 from . import config
 
 metadata = MetaData()
+
+
+def _who_added() -> list[Column]:
+    """Who added and who last changed a record, kept as the id and the email at the time (decision 15).
+    Empty for the sample data."""
+    return [
+        Column("created_by_id", String(100), nullable=True),
+        Column("created_by_email", String(254), nullable=True),
+        Column("updated_by_id", String(100), nullable=True),
+        Column("updated_by_email", String(254), nullable=True),
+    ]
 
 
 def _timestamps() -> list[Column]:
@@ -47,6 +60,7 @@ organizations = Table(
     Column("industry", String(100), nullable=False),
     Column("notes", Text, nullable=False),
     *_timestamps(),
+    *_who_added(),
     sqlite_autoincrement=True,
 )
 
@@ -68,6 +82,7 @@ contacts = Table(
     ),
     Column("status", String(20), nullable=False, server_default="lead"),
     *_timestamps(),
+    *_who_added(),
     sqlite_autoincrement=True,
 )
 
@@ -90,6 +105,7 @@ deals = Table(
     Column("close_date", Date, nullable=False),
     Column("position", Float, nullable=False),
     *_timestamps(),
+    *_who_added(),
     sqlite_autoincrement=True,
 )
 
@@ -106,8 +122,9 @@ activities = Table(
     Column("from_stage", String(20), nullable=True),
     Column("to_stage", String(20), nullable=True),
     Column("follow_up_date", Date, nullable=True),
-    Column("follow_up_done", Boolean, nullable=False, server_default="0"),
+    Column("follow_up_done", Boolean, nullable=False, server_default=false()),
     *_timestamps(),
+    *_who_added(),
     sqlite_autoincrement=True,
 )
 
@@ -118,16 +135,28 @@ def _enable_foreign_keys(dbapi_connection, _record) -> None:
     cursor.close()
 
 
-def make_engine(path: Path | None = None) -> Engine:
-    path = path or config.db_path()
+def _postgres_engine(database_url: str) -> Engine:
+    # Supabase's pooler can't reuse prepared statements, so psycopg is told not to make them.
+    url = make_url(database_url).set(drivername="postgresql+psycopg")
+    return create_engine(url, connect_args={"prepare_threshold": None}, pool_pre_ping=True)
+
+
+def _sqlite_engine(path: Path) -> Engine:
     path.parent.mkdir(parents=True, exist_ok=True)
     engine = create_engine(f"sqlite:///{path}")
     event.listen(engine, "connect", _enable_foreign_keys)
     return engine
 
 
-def migrate(engine: Engine) -> None:
-    """Bring the database up to the latest migration."""
+def make_engine(path: Path | None = None, database_url: str | None = None) -> Engine:
+    """A SQLite file when a path is given or there is no database_url, else Postgres."""
+    if path is None and database_url:
+        return _postgres_engine(database_url)
+    return _sqlite_engine(path or config.db_path())
+
+
+def migrate(engine: Engine, revision: str = "head") -> None:
+    """Bring the database up to a migration, by default the latest."""
     from alembic import command
     from alembic.config import Config
 
@@ -135,7 +164,7 @@ def migrate(engine: Engine) -> None:
     cfg.set_main_option("script_location", str(Path(__file__).parent / "migrations"))
     with engine.begin() as connection:
         cfg.attributes["connection"] = connection
-        command.upgrade(cfg, "head")
+        command.upgrade(cfg, revision)
 
 
 def has_data(engine: Engine) -> bool:

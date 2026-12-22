@@ -1,0 +1,24 @@
+# One web service: FastAPI serves the built frontend and the API from the same address.
+# The values marked sync: false are entered in the Render dashboard and are never written here.
+services:
+  - type: web
+    name: accountable
+    runtime: python
+    plan: free
+    buildCommand: pip install uv && npm ci && npm run build && uv sync --no-dev
+    # Migrations run in the app's start-up.
+    startCommand: uv run uvicorn backend.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: NODE_VERSION
+        value: 24
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: ALLOWED_HOSTS
+        sync: false

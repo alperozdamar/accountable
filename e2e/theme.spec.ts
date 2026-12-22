@@ -1,13 +1,12 @@
-import { drag, expect, reseed, test } from "./fixtures";
+import { chooseTheme, drag, expect, openUserMenu, startSignedIn, test, themeRadio, userMenuButton } from "./fixtures";
 import type { Page } from "@playwright/test";
 
-test.beforeEach(reseed);
+test.beforeEach(startSignedIn);
 
 const STORAGE_KEY = "accountable-theme";
 const DARK_PAGE = "rgb(4, 35, 46)";
 const BLACK = "rgb(0, 0, 0)";
 
-const toggle = (page: Page, name: "Dark mode" | "Light mode") => page.getByRole("button", { name, exact: true });
 const themeAttribute = (page: Page) => page.evaluate(() => document.documentElement.dataset.theme ?? "");
 const background = (page: Page, selector: string) =>
   page
@@ -15,42 +14,42 @@ const background = (page: Page, selector: string) =>
     .first()
     .evaluate((el) => getComputedStyle(el).backgroundColor);
 
-test("starts in light mode, offering dark", async ({ page }) => {
+test("starts in light mode, with Light marked in the menu", async ({ page }) => {
   await page.goto("/");
   expect(await themeAttribute(page)).not.toBe("dark");
-  await expect(toggle(page, "Dark mode")).toBeVisible();
+  await openUserMenu(page);
+  await expect(themeRadio(page, "Light")).toBeChecked();
   expect(await background(page, "body")).toBe("rgb(240, 244, 245)");
 });
 
-test("the toggle switches the whole page at once, without a reload", async ({ page }) => {
+test("choosing Dark switches the whole page at once, without a reload", async ({ page }) => {
   await page.goto("/");
-  await toggle(page, "Dark mode").click();
-  await expect(toggle(page, "Light mode")).toBeVisible();
+  await chooseTheme(page, "Dark");
   expect(await themeAttribute(page)).toBe("dark");
   expect(await background(page, "body")).toBe(DARK_PAGE);
   expect(await background(page, ".panel")).toBe(BLACK);
 });
 
-test("the toggle is on every page, and the mode carries across them", async ({ page }) => {
+test("the menu is on every page, and the mode carries across them", async ({ page }) => {
   await page.goto("/");
-  await toggle(page, "Dark mode").click();
+  await chooseTheme(page, "Dark");
   const nav = page.getByRole("navigation", { name: "Sections" });
   for (const section of ["Organizations", "Contacts", "Deals", "Pipeline", "Dashboard"]) {
     await nav.getByRole("link", { name: section, exact: true }).click();
     await expect(page.getByRole("heading", { level: 1, name: section })).toBeVisible();
-    await expect(toggle(page, "Light mode")).toBeVisible();
+    await expect(userMenuButton(page)).toBeVisible();
     expect(await themeAttribute(page)).toBe("dark");
   }
   await page.goto("/deals/1");
-  await expect(toggle(page, "Light mode")).toBeVisible();
+  await expect(userMenuButton(page)).toBeVisible();
   expect(await background(page, "body")).toBe(DARK_PAGE);
 });
 
 test("dark mode is remembered after a reload, and is set before the app renders", async ({ page }) => {
   await page.goto("/");
-  await toggle(page, "Dark mode").click();
+  await chooseTheme(page, "Dark");
   await page.reload();
-  await expect(toggle(page, "Light mode")).toBeVisible();
+  await expect(userMenuButton(page)).toBeVisible();
   expect(await background(page, "body")).toBe(DARK_PAGE);
 
   // The inline script in index.html must set it before the app has drawn anything.
@@ -63,7 +62,7 @@ test("dark mode is remembered after a reload, and is set before the app renders"
     }).observe(document, { attributes: true, subtree: true, attributeFilter: ["data-theme"] });
   });
   await page.reload();
-  await expect(toggle(page, "Light mode")).toBeVisible();
+  await expect(userMenuButton(page)).toBeVisible();
   expect(await page.evaluate(() => (window as unknown as { rootChildrenWhenSet?: number }).rootChildrenWhenSet)).toBe(
     0,
   );
@@ -71,27 +70,31 @@ test("dark mode is remembered after a reload, and is set before the app renders"
 
 test("switching back to light is remembered too", async ({ page }) => {
   await page.goto("/");
-  await toggle(page, "Dark mode").click();
-  await toggle(page, "Light mode").click();
+  await chooseTheme(page, "Dark");
+  await chooseTheme(page, "Light");
   await page.reload();
-  await expect(toggle(page, "Dark mode")).toBeVisible();
+  await openUserMenu(page);
+  await expect(themeRadio(page, "Light")).toBeChecked();
   expect(await background(page, "body")).toBe("rgb(240, 244, 245)");
 });
 
-test("the toggle works from the keyboard", async ({ page }) => {
+test("the theme can be chosen from the keyboard", async ({ page }) => {
   await page.goto("/");
-  await toggle(page, "Dark mode").focus();
-  await page.keyboard.press("Space");
-  await expect(toggle(page, "Light mode")).toBeFocused();
-  expect(await themeAttribute(page)).toBe("dark");
+  await userMenuButton(page).focus();
   await page.keyboard.press("Enter");
+  await themeRadio(page, "Dark").focus();
+  await page.keyboard.press("Space");
+  expect(await themeAttribute(page)).toBe("dark");
+  await themeRadio(page, "Light").focus();
+  await page.keyboard.press("Space");
   expect(await themeAttribute(page)).toBe("light");
 });
 
 test("a stored value that isn't a mode gives light", async ({ page }) => {
   await page.addInitScript((key) => localStorage.setItem(key, "midnight"), STORAGE_KEY);
   await page.goto("/");
-  await expect(toggle(page, "Dark mode")).toBeVisible();
+  await openUserMenu(page);
+  await expect(themeRadio(page, "Light")).toBeChecked();
   expect(await background(page, "body")).toBe("rgb(240, 244, 245)");
 });
 

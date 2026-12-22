@@ -1,6 +1,6 @@
-import { expect, isoDay, reseed, test } from "./fixtures";
+import { expect, isoDay, startSignedIn, test } from "./fixtures";
 
-test.beforeEach(reseed);
+test.beforeEach(startSignedIn);
 
 test("log a call with a follow-up on a contact, then edit and delete it", async ({ page }) => {
   await page.goto("/contacts/2");

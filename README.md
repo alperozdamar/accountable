@@ -79,6 +79,18 @@ Each day's instructions give these commands with a branch name for that day.
 
 I'd love to see what you build! Please share it with a pull request to `community_contributions`. A pull request needs your own fork of the repo. We make one at the start of Week 1 Day 3, and at the end of that day you share the documents you wrote. The steps, and how to pull my latest changes, are in [course/for_agents/AGENT_GIT_GUIDE.md](course/for_agents/AGENT_GIT_GUIDE.md), and your coding agent can take you through them.
 
+## Running Accountable with Supabase
+
+Accountable keeps its data in Postgres on Supabase and signs people in with Supabase Auth. It needs an internet connection to use. The tests, `npm run check` and the git hooks don't: they use their own SQLite files and never reach Supabase.
+
+**Settings.** Copy `.env.example` to `.env` and fill in `DATABASE_URL` (the session pooler address from Supabase, since the direct address is IPv6 only), `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`. The app won't start without them and says which are missing. `ALLOWED_HOSTS` is only for Render: one hostname, entered there. Add people in the Supabase dashboard (Authentication, Users); there is no sign-up page.
+
+**On this computer, the way Render runs it.** `npm run build` makes the frontend, then `uv run uvicorn backend.main:app --host 127.0.0.1 --port 8000` serves it and the API from one process at http://127.0.0.1:8000. Migrations run when it starts, and an empty database is filled with the sample data.
+
+**On Render.** Create a web service from this repo; `render.yaml` describes it. Enter the Supabase settings and `ALLOWED_HOSTS` (your `.onrender.com` hostname) in Render. The frontend gets the Supabase address and publishable key when it is built, so changing them means a new build. On the free plan the service sleeps when idle, so the first visit after a quiet spell is slow.
+
+`npm run seed` resets only the local SQLite file, and refuses when `DATABASE_URL` is set.
+
 ## The journey
 
 ### Week 1: Ready for industry today

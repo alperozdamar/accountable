@@ -1,6 +1,7 @@
 from sqlalchemy import select
 
 from backend.db import activities, deals, make_engine
+from backend.tests.conftest import editable
 
 
 def _new(**over):
@@ -34,7 +35,7 @@ def test_filter_by_status(known_client):
 
 def test_edit(known_client):
     c = known_client.get("/api/contacts/2").json()
-    r = known_client.put("/api/contacts/2", json={**c, "status": "qualified", "organization_id": 2})
+    r = known_client.put("/api/contacts/2", json={**editable(c), "status": "qualified", "organization_id": 2})
     assert r.status_code == 200
     assert r.json()["status"] == "qualified" and r.json()["organization_name"] == "Beta Health"
 

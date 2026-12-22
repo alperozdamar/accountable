@@ -3,6 +3,7 @@ from itertools import pairwise
 from sqlalchemy import select, update
 
 from backend.db import deals, make_engine
+from backend.tests.conftest import editable
 
 
 def _column(client, stage):
@@ -58,7 +59,7 @@ def test_move_to_won_and_lost_sets_today(known_client, fixed_today):
 
 def test_move_ignores_hand_set_probability(known_client):
     d = known_client.get("/api/deals/1").json()
-    known_client.put("/api/deals/1", json={**d, "probability": 42})
+    known_client.put("/api/deals/1", json={**editable(d), "probability": 42})
     assert known_client.post("/api/deals/1/move", json={"stage": "negotiation"}).json()["probability"] == 75
 
 

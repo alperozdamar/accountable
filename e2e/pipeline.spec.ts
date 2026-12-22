@@ -1,6 +1,6 @@
-import { apiGet, drag, expect, isoDay, keyboardMove, reseed, test } from "./fixtures";
+import { apiGet, drag, expect, isoDay, keyboardMove, startSignedIn, test } from "./fixtures";
 
-test.beforeEach(reseed);
+test.beforeEach(startSignedIn);
 
 const order = (page: import("@playwright/test").Page, stage: string) =>
   page

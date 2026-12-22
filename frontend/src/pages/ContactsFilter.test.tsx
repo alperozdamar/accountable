@@ -17,6 +17,7 @@ function contact(id: number, first: string, last: string, status: ContactStatus,
     organization_id: 1,
     organization_name: org,
     status,
+    created_by_email: null,
     created_at: "",
     updated_at: "",
   };

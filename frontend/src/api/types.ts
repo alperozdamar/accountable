@@ -11,6 +11,7 @@ export interface Organization {
   open_value: number;
   created_at: string;
   updated_at: string;
+  created_by_email: string | null;
 }
 
 export interface OrganizationDetail extends Organization {
@@ -30,6 +31,7 @@ export interface Contact {
   status: ContactStatus;
   created_at: string;
   updated_at: string;
+  created_by_email: string | null;
 }
 
 export interface ContactDetail extends Contact {
@@ -51,8 +53,9 @@ export interface Deal {
   close_date: string;
   late: boolean;
   position: number;
-  created_at?: string;
-  updated_at?: string;
+  created_at: string;
+  updated_at: string;
+  created_by_email: string | null;
 }
 
 export interface DealDetail extends Deal {
@@ -75,6 +78,8 @@ export interface Activity {
   to_stage: Stage | null;
   follow_up_date: string | null;
   follow_up_done: boolean;
+  created_at: string;
+  created_by_email: string | null;
 }
 
 export interface DeleteImpact {

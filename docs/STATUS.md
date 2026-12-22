@@ -2,7 +2,19 @@
 
 The MVP is built, reviewed and merged into `main`. Its intent and plan are in `docs/changes/mvp/`. All tests pass: 224 pytest, 254 Vitest, 21 Playwright.
 
-Working on the harness, on branch `harness`.
+Working on `multi-user`, on its own branch: sign-in, who added what, search and a user menu. Intent and plan are in `docs/changes/multi-user/`.
+
+- **Built (all three phases, not committed):**
+  - **Sign-in:** every API route except `GET /api/health` needs a Supabase token; the sign-in screen shows when signed out and returns to the page asked for.
+  - **Who added:** each record and activity stores who created and last changed it, and pages show "Added by" (or "Sample data").
+  - **Search:** `GET /api/search` and a search box in a new top bar.
+  - **User menu:** initials, email, theme (Light, Dark, System, now in the menu instead of the sidebar) and Sign out.
+  - **Database and hosting:** Postgres through `DATABASE_URL`, `render.yaml`, `.env.example` and the README's settings.
+- **Tests:** `npm run check` passes: 326 pytest (95.5% coverage), 478 Vitest, 50 Playwright. No test reaches Supabase.
+- **Not done, by hand (plan's Proof):** run against a real Supabase project (confirm it signs with an asymmetric key, and that the migrations run on Postgres, which has only been compiled offline), deploy `render.yaml` on Render, and `ui-check` with the menu and search open. Review (`docs/REVIEW.md`) comes after.
+- **Worth a look:** write bodies now refuse `created_by_*` and `updated_by_*` with 422. Postgres ids are 32-bit while `MAX_ID` is 2^53 (a huge id in a URL could be a 500 there). The versions and the pip-installed uv in `render.yaml` are unchecked against a real build. A sign-in service that can't be reached has its own message, which the spec doesn't mention. `docs/STANDARDS.md` is untouched.
+
+Before that, the harness, on branch `harness`.
 
 - **Docs reorganized:** `docs/spec.md` now describes the whole product as it stands, including what changed after the MVP's spec (R49 to R56: the Deals stage filter, moving a contact, organizations on dashboard entries, and the security rules). Each change gets a folder `docs/changes/<branch name>/` with its own `intent.md` and `plan.md`. No code changed.
 - **Coding standards:** `docs/STANDARDS.md` is yours. `AGENTS.md` points to it, and `docs/REVIEW.md` has a pass that checks each change against it.

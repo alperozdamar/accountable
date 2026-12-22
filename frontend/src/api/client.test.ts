@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { apiError, json, mockApi } from "../test/api";
+import { fakeSupabase, resetFakeSupabase } from "../test/supabase";
 import { api, ApiError, fieldError } from "./client";
 
 describe("api client", () => {
@@ -58,6 +59,41 @@ describe("api client", () => {
       status: 0,
       message: "Can't reach Accountable's server. Check that it's running, then try again.",
     });
+  });
+});
+
+describe("api client sign-in", () => {
+  it("sends the bearer token with every verb", async () => {
+    const { authorizations } = mockApi({
+      "GET /deals": [],
+      "POST /deals": { id: 1 },
+      "PUT /deals/1": { id: 1 },
+      "DELETE /deals/1": undefined,
+    });
+    await api.get("/deals");
+    await api.post("/deals", { name: "A" });
+    await api.put("/deals/1", { name: "B" });
+    await api.delete("/deals/1");
+    expect(authorizations).toEqual(Array(4).fill("Bearer token-for-ann@example.com"));
+  });
+
+  it("signs the person out on a 401 and still reports the error", async () => {
+    mockApi({ "GET /deals": apiError(401, "Sign in to continue") });
+    await expect(api.get("/deals")).rejects.toMatchObject({ status: 401, message: "Sign in to continue" });
+    expect(fakeSupabase.auth.signOut).toHaveBeenCalledWith({ scope: "local" });
+  });
+
+  it("leaves the session alone on other errors", async () => {
+    mockApi({ "GET /deals": apiError(500, "Broken") });
+    await expect(api.get("/deals")).rejects.toMatchObject({ status: 500 });
+    expect(fakeSupabase.auth.signOut).not.toHaveBeenCalled();
+  });
+
+  it("sends no token when nobody is signed in", async () => {
+    resetFakeSupabase(null);
+    const { authorizations } = mockApi({ "GET /deals": [] });
+    await api.get("/deals");
+    expect(authorizations).toEqual([null]);
   });
 });
 
