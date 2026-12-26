@@ -27,6 +27,9 @@ Status = Literal["lead", "qualified", "customer"]
 ActivityType = Literal["note", "call", "email"]
 
 MAX_VALUE = 1_000_000_000_000
+# The most characters in a one-line box, such as a name, and in notes and descriptions.
+MAX_LINE = 200
+MAX_NOTES = 10_000
 # The largest id both databases can hold: Postgres's integer columns stop here,
 # well before SQLite's. A query given a bigger one crashes instead of finding nothing.
 MAX_ID = 2**31 - 1
@@ -78,6 +81,23 @@ def _description(value: str) -> str:
     value = value.strip()
     if not value:
         raise ValueError(FIELD_MESSAGES["description"])
+    return value
+
+
+def at_most(limit: int, what: str) -> AfterValidator:
+    """Refuses longer text. what is its name in the message, such as "job title"."""
+
+    def check(value: str | None) -> str | None:
+        if value is not None and len(value) > limit:
+            raise ValueError(f"Keep the {what} to {limit:,} characters or fewer")
+        return value
+
+    return AfterValidator(check)
+
+
+def _value(value: int) -> int:
+    if value > MAX_VALUE:
+        raise ValueError("Keep the value to $1 trillion or less")
     return value
 
 
@@ -137,11 +157,15 @@ def _with_z(value: datetime) -> str:
     return value.replace(tzinfo=UTC).isoformat().replace("+00:00", "Z")
 
 
-Name = Annotated[str, AfterValidator(_name)]
-Description = Annotated[str, AfterValidator(_description)]
 OptionalText = Annotated[str | None, AfterValidator(_blank_to_none)]
-Email = Annotated[str | None, AfterValidator(_email)]
-Website = Annotated[str | None, AfterValidator(_website)]
+Name = Annotated[str, AfterValidator(_name), at_most(MAX_LINE, "name")]
+Email = Annotated[str | None, AfterValidator(_email), at_most(MAX_LINE, "email")]
+Website = Annotated[str | None, AfterValidator(_website), at_most(MAX_LINE, "website")]
+Industry = Annotated[OptionalText, at_most(MAX_LINE, "industry")]
+Phone = Annotated[OptionalText, at_most(MAX_LINE, "phone")]
+JobTitle = Annotated[OptionalText, at_most(MAX_LINE, "job title")]
+Notes = Annotated[OptionalText, at_most(MAX_NOTES, "notes")]
+Description = Annotated[str, AfterValidator(_description), at_most(MAX_NOTES, "description")]
 Id = Annotated[int, Field(ge=1, le=MAX_ID)]
 PathId = Annotated[int, Path(ge=1, le=MAX_ID)]
 PageLimit = Annotated[int, Query(ge=1, le=500)]
@@ -149,7 +173,7 @@ PageOffset = Annotated[int, Query(ge=0, le=MAX_ID)]
 # Asked for per request, so tests can fix them.
 Today = Annotated[date, Depends(db.local_today)]
 Now = Annotated[datetime, Depends(db.utc_now)]
-Dollars = Annotated[StrictInt, Field(ge=0, le=MAX_VALUE)]
+Dollars = Annotated[StrictInt, Field(ge=0), AfterValidator(_value)]
 Probability = Annotated[StrictInt, Field(ge=0, le=100)]
 IncomingTime = Annotated[datetime, AfterValidator(_to_utc)]
 UtcTime = Annotated[datetime, PlainSerializer(_with_z, return_type=str)]
@@ -201,15 +225,15 @@ class Authorship(BaseModel):
 class OrganizationCreate(Request):
     name: Name
     website: Website = None
-    industry: OptionalText = None
-    notes: OptionalText = None
+    industry: Industry = None
+    notes: Notes = None
 
 
 class OrganizationUpdate(Request):
     name: Name | MISSING = MISSING
     website: Website = None
-    industry: OptionalText = None
-    notes: OptionalText = None
+    industry: Industry = None
+    notes: Notes = None
 
 
 class Organization(BaseModel):
@@ -259,8 +283,8 @@ class ContactCreate(Request):
     name: Name
     organization_id: Id
     email: Email = None
-    phone: OptionalText = None
-    job_title: OptionalText = None
+    phone: Phone = None
+    job_title: JobTitle = None
     status: Status = "lead"
 
 
@@ -268,8 +292,8 @@ class ContactUpdate(Request):
     name: Name | MISSING = MISSING
     organization_id: Id | None = None
     email: Email = None
-    phone: OptionalText = None
-    job_title: OptionalText = None
+    phone: Phone = None
+    job_title: JobTitle = None
     status: Status | MISSING = MISSING
 
 

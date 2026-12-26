@@ -111,6 +111,8 @@ def edit_deal(
             conn.execute(update(deals).where(deals.c.id == deal_id).values(**altered, **who.changed(user, now)))
         if moving:
             rules.change_stage(conn, deal_id, stage, today=today, now=now, user_id=user, **given)
+        elif stage == "won" and fields.get("main_contact_id", current.main_contact_id) != current.main_contact_id:
+            rules.make_customer(conn, fields["main_contact_id"], user_id=user, now=now)
         return _detail(_get(conn, deal_id))
 
 
