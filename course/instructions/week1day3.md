@@ -38,7 +38,7 @@ git checkout -b mvp
 Read docs/intent.md and interview me about anything unclear or missing: scope, users, constraints and what success looks like. Then update intent.md with my answers.
 ```
 
-Answer its questions. Claude Code asks multiple-choice questions, and you can type your own answer.
+Answer its questions. They will differ from the ones in the video. Claude Code asks multiple-choice questions, and you can type your own answer.
 
 Read the changes in VS Code's Source Control view and fix anything the agent got wrong.
 

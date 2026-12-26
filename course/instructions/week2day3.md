@@ -20,6 +20,8 @@ git log --oneline --grep "^Prepare:"
 
 ### The three features merged
 
+If `data/accountable.db` is from your own build, rename it before `npm run seed`. The command is in the README, under [Switching to my version](../../README.md#switching-to-my-version).
+
 ```
 git checkout week2day3-merged
 npm run seed
