@@ -321,12 +321,12 @@ def test_a_body_over_2_mb_is_refused_without_a_content_length(client):
 
 
 def test_a_body_just_under_2_mb_gets_through(client):
-    padding = main.MAX_BODY_BYTES - len(json.dumps({"name": "Harbor & Pine", "notes": ""}))
-    body = json.dumps({"name": "Harbor & Pine", "notes": "x" * padding}).encode()
+    # Spaces after the JSON fill it, since no field takes 2 MB of text.
+    body = json.dumps({"name": "Harbor & Pine"}).encode().ljust(main.MAX_BODY_BYTES)
     assert len(body) == main.MAX_BODY_BYTES
     reply = client.post("/api/organizations", content=chunks(body), headers=JSON)
     assert reply.status_code == 201
-    assert len(reply.json()["notes"]) == padding
+    assert reply.json()["name"] == "Harbor & Pine"
 
 
 def test_a_body_over_2_mb_without_a_token_is_still_refused_for_the_token(copy):
