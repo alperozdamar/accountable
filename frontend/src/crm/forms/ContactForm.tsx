@@ -7,7 +7,7 @@ import { z } from "zod";
 import { Field } from "../../components/Field";
 import { FormDialog } from "../../components/FormDialog";
 import { RecordPicker } from "../../components/RecordPicker";
-import { EMAIL_MESSAGE, isEmail } from "../../lib/validate";
+import { EMAIL_MESSAGE, isEmail, line } from "../../lib/validate";
 import { capitalize } from "../../lib/words";
 import { useOrganizations, useSaveContact, type Contact, type ContactDetail, type Status } from "../queries";
 import { link } from "./links";
@@ -19,14 +19,11 @@ const STATUSES: Status[] = ["lead", "qualified", "customer"];
 
 function contactSchema(record?: Contact) {
   return z.object({
-    name: z.string().trim().min(1, "Enter a name"),
+    name: line("name").min(1, "Enter a name"),
     organization_id: link(record !== undefined && record.organization_id === null, "Choose an organization"),
-    email: z
-      .string()
-      .trim()
-      .refine((value) => value === "" || isEmail(value), EMAIL_MESSAGE),
-    phone: z.string().trim(),
-    job_title: z.string().trim(),
+    email: line("email").refine((value) => value === "" || isEmail(value), EMAIL_MESSAGE),
+    phone: line("phone"),
+    job_title: line("job title"),
     status: z.enum(["lead", "qualified", "customer"]),
   });
 }

@@ -181,6 +181,12 @@ def test_a_bad_value_is_refused(api, linked, value):
     assert "value" in error_fields(api.post(DEALS, json=new_deal(*linked, value=value)))
 
 
+def test_a_value_over_a_trillion_says_how_big_it_can_be(api, linked):
+    assert api.post(DEALS, json=new_deal(*linked, value=1_000_000_000_000)).status_code == 201
+    fields = error_fields(api.post(DEALS, json=new_deal(*linked, value=1_000_000_000_001)))
+    assert fields == {"value": "Keep the value to $1 trillion or less"}
+
+
 def test_zero_is_an_allowed_value(api, linked):
     assert api.post(DEALS, json=new_deal(*linked, value=0)).status_code == 201
 
@@ -270,6 +276,29 @@ def test_winning_while_changing_the_main_contact_reaches_the_new_contact(api, ma
     assert api.get(f"{CONTACTS}/{second}").json()["status"] == "customer"
 
 
+def test_a_new_main_contact_on_a_won_deal_becomes_a_customer(api, make):
+    first = make.contact("First", status="customer")
+    second = make.contact("Second")
+    deal = make.deal(main_contact_id=first, stage="won", close_date=TODAY)
+    api.patch(f"{DEALS}/{deal}", json={"main_contact_id": second})
+    assert api.get(f"{CONTACTS}/{second}").json()["status"] == "customer"
+
+
+def test_saving_a_won_deal_with_the_same_contact_leaves_a_status_set_by_hand(api, make):
+    contact = make.contact()
+    deal = make.deal(main_contact_id=contact, stage="won", close_date=TODAY)
+    api.patch(f"{CONTACTS}/{contact}", json={"status": "lead"})
+    api.patch(f"{DEALS}/{deal}", json={"name": "Renamed", "main_contact_id": contact})
+    assert api.get(f"{CONTACTS}/{contact}").json()["status"] == "lead"
+
+
+def test_a_new_main_contact_on_an_open_deal_keeps_their_status(api, make):
+    contact = make.contact()
+    deal = make.deal(main_contact_id=make.contact())
+    api.patch(f"{DEALS}/{deal}", json={"main_contact_id": contact})
+    assert api.get(f"{CONTACTS}/{contact}").json()["status"] == "lead"
+
+
 def test_a_contacts_status_can_be_edited_by_hand(api, make):
     contact = make.contact(status="customer")
     assert api.patch(f"{CONTACTS}/{contact}", json={"status": "lead"}).json()["status"] == "lead"
@@ -293,6 +322,36 @@ def test_two_records_can_share_a_name(api, linked):
     assert api.post(CONTACTS, json={"name": "Same", "organization_id": organization}).status_code == 201
     assert api.post(DEALS, json=new_deal(organization, contact, name="Same")).status_code == 201
     assert api.post(DEALS, json=new_deal(organization, contact, name="Same")).status_code == 201
+
+
+@pytest.mark.parametrize(
+    ("path", "field", "limit", "what"),
+    [
+        (ORGS, "name", 200, "name"),
+        (ORGS, "website", 200, "website"),
+        (ORGS, "industry", 200, "industry"),
+        (ORGS, "notes", 10_000, "notes"),
+        (CONTACTS, "name", 200, "name"),
+        (CONTACTS, "email", 200, "email"),
+        (CONTACTS, "phone", 200, "phone"),
+        (CONTACTS, "job_title", 200, "job title"),
+        (DEALS, "name", 200, "name"),
+        (ACTIVITIES, "description", 10_000, "description"),
+    ],
+)
+def test_text_has_a_longest_length(api, linked, path, field, limit, what):
+    organization, contact = linked
+    body = {
+        ORGS: {"name": "Acme"},
+        CONTACTS: {"name": "Sam", "organization_id": organization},
+        DEALS: new_deal(organization, contact),
+        ACTIVITIES: {"contact_id": contact},
+    }[path]
+    start = {"website": "https://", "email": "a@b."}.get(field, "")
+    longest = start + "x" * (limit - len(start))
+    assert api.post(path, json={**body, field: longest}).json()[field] == longest
+    fields = error_fields(api.post(path, json={**body, field: longest + "x"}))
+    assert fields == {field: f"Keep the {what} to {limit:,} characters or fewer"}
 
 
 def test_errors_are_422_with_a_message_per_field(api):

@@ -112,7 +112,7 @@ The "Not in the MVP" list in `docs/intent.md` applies throughout.
 - **F3.** Organization and contact pickers can be searched. If nothing matches, they offer to add the record in a second dialog, then select it.
 - **F4.** In the deal form, choosing an organization narrows the main contact list to that organization's contacts. Choosing a contact first fills in their organization.
 - **F5.** A blank link shows as "None" and can stay blank when the record is saved. A link that's set can be changed but not cleared.
-- **F6.** Email must look like an email address if given. Website must be an `http` or `https` address, and `https://` is added if it's left off. Value must be a whole number of dollars, zero or more. Probability must be a whole number from 0 to 100.
+- **F6.** Email must look like an email address if given. Website must be an `http` or `https` address, and `https://` is added if it's left off. Value must be a whole number of dollars, from zero to $1 trillion. Notes and descriptions can be up to 10,000 characters, and any other text up to 200. Probability must be a whole number from 0 to 100.
 - **F7.** The close date of a won or lost deal can't be in the future. An open deal's close date can be any date.
 - **F8.** Changing the stage in the deal form shows the new probability, and the new close date for Won or Lost, straight away. Both can be overtyped before saving, and what's shown is what's saved.
 - **F9.** Two records can share a name.
@@ -147,7 +147,7 @@ The "Not in the MVP" list in `docs/intent.md` applies throughout.
 - **S2.** The entry reads "Moved from Proposal to Negotiation". It appears on the deal's timeline, on its main contact's timeline, on its organization's timeline and in the dashboard's recent activity.
 - **S3.** Moving a card within its own column changes nothing but its place, and adds no entry.
 - **S4.** A probability set by hand stays until the stage changes.
-- **S5.** A won deal with a blank main contact is still won. There's just no contact to update.
+- **S5.** A won deal with a blank main contact is still won. There's just no contact to update. A main contact chosen after the deal is won becomes a customer too.
 - **S6.** A contact's status can be edited by hand at any time. Nothing else changes it back.
 
 ## Activities and timelines
@@ -182,7 +182,7 @@ The "Not in the MVP" list in `docs/intent.md` applies throughout.
 - **P6.** A late card stands out through a Late chip and a pale Raspberry tint across the whole card.
 - **P7.** Each column has an Add deal button that opens the form at that stage.
 - **P8.** After a drop on Won or Lost, a message says what else changed, such as "Marked as Won. Close date set to today. Sam Carter is now a customer."
-- **P9.** Cards can also be moved with the keyboard.
+- **P9.** Cards can also be moved with the keyboard. A screen reader says the deal's name and the column it's over.
 
 ## Dashboard
 

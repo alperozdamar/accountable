@@ -88,7 +88,7 @@ test("typing at full speed loses no characters", async ({ page }) => {
   await expect(page).toHaveURL(/q=contact/);
 });
 
-test(`dragging a card, including into a long Won column, has no task over ${DRAG_LIMIT_MS}ms`, async ({ page }) => {
+test(`dragging a card into a long Won column typically has no task over ${DRAG_LIMIT_MS}ms`, async ({ page }) => {
   await page.goto("/pipeline");
   await expect(page.locator("[data-deal]").first()).toBeVisible();
   await page.evaluate(() => {
@@ -120,6 +120,7 @@ test(`dragging a card, including into a long Won column, has no task over ${DRAG
     const tasks = await page.evaluate(() => (window as unknown as { tasks: number[] }).tasks.splice(0));
     worst.push(Math.max(0, ...tasks));
   }
+  // The middle of the five, so that one slow moment on a busy machine doesn't fail the run.
   console.log(`Worst task in each drag: ${worst.map((value) => Math.round(value)).join(", ")}ms`);
   expect(median(worst)).toBeLessThan(DRAG_LIMIT_MS);
 });

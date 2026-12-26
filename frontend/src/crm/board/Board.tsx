@@ -6,11 +6,13 @@ import {
   useDraggable,
   useSensor,
   useSensors,
+  type Announcements,
   type CollisionDetection,
   type DragEndEvent,
   type DragMoveEvent,
   type DragStartEvent,
   type KeyboardCoordinateGetter,
+  type UniqueIdentifier,
 } from "@dnd-kit/core";
 import {
   useCallback,
@@ -24,7 +26,7 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 
-import { STAGES, columns as toColumns, type Move } from "../deals";
+import { STAGES, STAGE_NAMES, columns as toColumns, type Move } from "../deals";
 import type { Deal, Stage } from "../queries";
 import { Column } from "./Column";
 import { DealCardLifted } from "./DealCard";
@@ -200,6 +202,21 @@ export function Board({ deals, today, onMove, onAdd }: Props) {
   const columnsRef = useRef(columns);
   columnsRef.current = columns;
 
+  const dealsRef = useRef(deals);
+  dealsRef.current = deals;
+
+  /** What a screen reader says during a drag. dnd-kit's own words give the card's id. */
+  const announcements = useMemo<Announcements>(() => {
+    const name = (id: UniqueIdentifier) => dealsRef.current.find((deal) => deal.id === id)?.name ?? "The deal";
+    const column = (id: UniqueIdentifier) => STAGE_NAMES[id as Stage];
+    return {
+      onDragStart: ({ active }) => `Picked up ${name(active.id)}.`,
+      onDragOver: ({ active, over }) => (over ? `${name(active.id)} is over ${column(over.id)}.` : undefined),
+      onDragEnd: ({ active, over }) => (over ? `${name(active.id)} was dropped in ${column(over.id)}.` : undefined),
+      onDragCancel: ({ active }) => `${name(active.id)} was put back.`,
+    };
+  }, []);
+
   /**
    * Up and down step between the places in a column, rather than by a fixed
    * distance, so one press always moves one place, however long the column is.
@@ -333,6 +350,7 @@ export function Board({ deals, today, onMove, onAdd }: Props) {
       sensors={sensors}
       collisionDetection={columnUnderCard}
       autoScroll={AUTO_SCROLL}
+      accessibility={{ announcements }}
       onDragStart={handleDragStart}
       onDragMove={handleDragMove}
       onDragEnd={handleDragEnd}
