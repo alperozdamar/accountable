@@ -423,6 +423,24 @@ describe.each(DELETES)("the $name delete dialog", ({ dialog, impact, counts, con
   });
 });
 
+describe.each(FORMS)("the $name form's longest text", ({ form, field, save, route, reply }) => {
+  it("is refused beside its box when it's one character over", async () => {
+    const limit = field === "Description" ? 10_000 : 200;
+    const calls = mockApi({ ...READS, [route]: reply });
+    renderApp(form(vi.fn()));
+    await screen.findByLabelText(field);
+    fireEvent.change(box(field), { target: { value: "\u{1F600}".repeat(limit + 1) } });
+    await user().click(screen.getByRole("button", { name: save }));
+    const message = `Keep the ${field.toLowerCase()} to ${limit.toLocaleString("en-US")} characters or fewer`;
+    expect(await screen.findByText(message)).toBeTruthy();
+    expect(calls.filter((call) => call.method === "PATCH")).toHaveLength(0);
+
+    fireEvent.change(box(field), { target: { value: "\u{1F600}".repeat(limit) } });
+    await user().click(screen.getByRole("button", { name: save }));
+    await waitFor(() => expect(calls.filter((call) => call.method === "PATCH")).toHaveLength(1));
+  });
+});
+
 describe.each(DELETES.filter((item) => item.impact))(
   "the $name delete dialog's counts",
   ({ dialog, impact, confirm }) => {
