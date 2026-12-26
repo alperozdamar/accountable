@@ -208,6 +208,16 @@ def test_a_deal_added_at_won_makes_its_contact_a_customer_by_whoever_added_it(re
     assert authorship(contact)[2:] == (named(DANA), LATER_TEXT)
 
 
+def test_a_won_deals_new_contact_is_changed_by_whoever_chose_them(records, as_):
+    client = as_(DANA)
+    client.post(f"{DEALS}/{records['deal']}/move", json={"stage": "won", "before_deal_id": None})
+    new = as_(ALEX).post(CONTACTS, json={"name": "New buyer", "organization_id": records["organization"]}).json()["id"]
+    as_(ROBIN).patch(f"{DEALS}/{records['deal']}", json={"main_contact_id": new})
+    contact = client.get(f"{CONTACTS}/{new}").json()
+    assert contact["status"] == "customer"
+    assert authorship(contact)[2:] == (named(ROBIN), LATER_TEXT)
+
+
 def test_blanked_links_keep_who_last_changed_them_and_when(records, as_):
     contact_before = row(contacts, records["contact"])
     deal_before = row(deals, records["deal"])
