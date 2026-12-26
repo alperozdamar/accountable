@@ -16,6 +16,8 @@ The books were the factory's first issue: read their intent, with the agent's ow
 
 ### The day's end
 
+If `data/accountable.db` is from your own build, rename it before `npm run seed`. The command is in the README, under [Switching to my version](../../README.md#switching-to-my-version).
+
 ```
 git checkout week2day4-end
 npm run seed
@@ -24,7 +26,7 @@ npm run dev
 
 `npm run seed` brings your local database up to date and puts the sample data back, with its journal entries. It asks first, because it replaces what's in your local copy: type `yes`.
 
-Open the menu under your initials, where Accounting lists the four reports: the profit and loss chart, the balance sheet's slider, the journal and the aged balances. Open any invoice or bill to see the entries it made, and an accepted quote for its Create invoice button. In `docs/changes/`, each report has its intent with the agent's own decisions, its plan, ui-check's report and the review. Stop the app with Ctrl+C when you're done.
+Open the menu under your initials, where Accounting lists the four reports: the profit and loss chart, the balance sheet's slider, the journal and the aged balances. Open any invoice or bill to see the entries it made. To see the Create invoice button, open a sent quote and click **Accept**. In `docs/changes/`, each report has its intent with the agent's own decisions, its plan, ui-check's report and the review. Stop the app with Ctrl+C when you're done.
 
 ## Optional extra: Claude Code Projects
 

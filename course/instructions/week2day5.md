@@ -25,6 +25,8 @@ git checkout --no-track -B main origin/week2day4-end
 git checkout -b copilot
 ```
 
+If `data/accountable.db` is from your own build, rename it before `npm run seed`. The command is in the README, under [Switching to my version](../../README.md#switching-to-my-version).
+
 Then run `npm run seed` and type `yes`, so your local database matches the branch.
 
 ## Get an OpenRouter key
@@ -163,6 +165,15 @@ Render asks for secret settings only when a service is first set up, as it did f
 
 ### Merge and deploy
 
+If you started from one of my branches, open `render.yaml` and set `TZ` to your team's time zone, such as `America/New_York`. My version has `Europe/London`. Commit the change:
+
+```
+git add .
+git commit -m "Deploy: time zone"
+```
+
+If git says there's nothing to commit, carry on. Then push the branch:
+
 ```
 git push fork copilot
 ```
@@ -187,7 +198,7 @@ Render deploys `main` with your key once its CI checks pass. Open your app on Re
 
 ## My version
 
-To look at my finished version:
+To look at my finished version, first rename `data/accountable.db` if it's from your own build, as above. Then:
 
 ```
 git checkout week2day5-end
