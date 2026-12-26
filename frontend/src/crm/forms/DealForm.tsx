@@ -10,7 +10,7 @@ import { RecordPicker, type PickerOption } from "../../components/RecordPicker";
 import { todayIso } from "../../lib/dates";
 import { showSaveError } from "../../lib/saveErrors";
 import { useCloseIfUnreadable } from "../../lib/useCloseIfUnreadable";
-import { link } from "../../lib/validate";
+import { line, link } from "../../lib/validate";
 import { STAGES, STAGE_NAMES, isOpen } from "../deals";
 import {
   useContacts,
@@ -27,6 +27,8 @@ import { ContactForm } from "./ContactForm";
 import { OrganizationForm } from "./OrganizationForm";
 
 const VALUE_MESSAGE = "Enter a whole number of dollars, zero or more";
+const MAX_VALUE = 1_000_000_000_000;
+const MAX_VALUE_MESSAGE = "Keep the value to $1 trillion or less";
 const PROBABILITY_MESSAGE = "Enter a whole number from 0 to 100";
 
 const FUTURE_CLOSE = "A won or lost deal can't have a close date in the future";
@@ -35,7 +37,7 @@ const FUTURE_CLOSE = "A won or lost deal can't have a close date in the future";
 function dealSchema(record?: Deal) {
   return z
     .object({
-      name: z.string().trim().min(1, "Enter a name"),
+      name: line("name").min(1, "Enter a name"),
       organization_id: link(record !== undefined && record.organization_id === null, "Choose an organization"),
       main_contact_id: link(record !== undefined && record.main_contact_id === null, "Choose a main contact"),
       stage: z.enum(["new", "qualified", "proposal", "negotiation", "won", "lost"]),
@@ -43,7 +45,8 @@ function dealSchema(record?: Deal) {
         .string()
         .transform((text) => text.replace(/[$,\s]/g, ""))
         .pipe(z.string().regex(/^\d+$/, VALUE_MESSAGE))
-        .transform(Number),
+        .transform(Number)
+        .pipe(z.number().max(MAX_VALUE, MAX_VALUE_MESSAGE)),
       probability: z
         .string()
         .trim()

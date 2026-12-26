@@ -262,6 +262,14 @@ A third review of the `mvp` branch against `main` using `docs/REVIEW.md` found t
 
 `npm test` now runs 1,368 tests.
 
+## Small fixes after the reviews
+
+- **Values over $1 trillion** were refused with "Enter a whole number of dollars, zero or more". The message now gives the limit. (F6)
+- **Text had no longest length.** Notes and descriptions now take up to 10,000 characters and any other text up to 200, checked in the forms and the backend. (F6)
+- **A main contact chosen after a deal was won** stayed a lead. They now become a customer, as the contact on a newly won deal does. (S5)
+- **Screen readers read out a card's id during a drag.** They now say the deal's name and the column it's over. (P9)
+- **The drag speed test's title** said no task went over 250ms, but the test checks the middle one of five drags. The title and a comment now say so.
+
 ## Shared code out of crm/
 
 Done on the `prepare` branch, ahead of business areas beside the CRM, such as products, settings and invoices. The code any area needs moved out of `crm/` to the top level, on both sides, so a new area never imports `crm/`. The app does the same as before.

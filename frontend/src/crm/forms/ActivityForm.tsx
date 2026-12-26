@@ -8,6 +8,7 @@ import { z } from "zod";
 import { Field } from "../../components/Field";
 import { FormDialog } from "../../components/FormDialog";
 import { showSaveError } from "../../lib/saveErrors";
+import { notes } from "../../lib/validate";
 import { capitalize } from "../../lib/words";
 import {
   useAddActivity,
@@ -21,7 +22,7 @@ const TYPES: ActivityType[] = ["note", "call", "email"];
 
 const schema = z.object({
   type: z.enum(["note", "call", "email"]),
-  description: z.string().trim().min(1, "Enter a description"),
+  description: notes("description").min(1, "Enter a description"),
   occurred_at: z.string().min(1, "Choose when it happened"),
   follow_up_date: z.string(),
   follow_up_done: z.boolean(),
