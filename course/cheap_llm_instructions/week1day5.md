@@ -209,7 +209,7 @@ Then, in the same session, have your agent fix the Important findings:
 Fix the Important findings from the review. Run npm run check when you're done. Leave the commits to me.
 ```
 
-Then open `render.yaml` and check that its `region` is the Render region nearest your Supabase project: `oregon`, `ohio`, `virginia`, `frankfurt` or `singapore`. Render can't change it later.
+Then open `render.yaml` and check that its `region` is the Render region nearest your Supabase project: `oregon`, `ohio`, `virginia`, `frankfurt` or `singapore`. Render can't change it later. Check that `TZ` is set to your team's time zone too, such as `America/New_York`. Render runs on UTC without it. If it's missing, ask your agent to add it.
 
 ```
 git add .
