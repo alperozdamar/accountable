@@ -706,6 +706,24 @@ test("the keyboard can reach the bottom of a long column", async ({ page, reques
   expect(await list.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
 });
 
+test("a screen reader hears the deal's name and the column it's over", async ({ page, request }) => {
+  await threeInProposal(request);
+  await page.goto("/pipeline");
+  const heard = page.locator('[id^="DndLiveRegion"]');
+
+  await card(page, "A").focus();
+  await pressKeys(page, "Space");
+  await expect(heard).toHaveText(/^(Picked up A|A is over Proposal)\.$/);
+  await pressKeys(page, "ArrowRight");
+  await expect(heard).toHaveText("A is over Negotiation.");
+  await pressKeys(page, "Space");
+  await expect(heard).toHaveText("A was dropped in Negotiation.");
+
+  await card(page, "B").focus();
+  await pressKeys(page, "Space", "ArrowRight", "Escape");
+  await expect(heard).toHaveText("B was put back.");
+});
+
 test("Escape puts a picked-up card back", async ({ page, request }) => {
   await threeInProposal(request);
   await page.goto("/pipeline");

@@ -17,6 +17,7 @@ import {
 import { Field, messageId } from "../components/Field";
 import { LoadFailed } from "../components/LoadFailed";
 import { parsePrice, price, priceText } from "../lib/money";
+import { text } from "../lib/validate";
 import { useProducts, type Product } from "../products/queries";
 import type { Company, PreparedFor, QuoteLine, QuoteRequest } from "./queries";
 import { QuotePreview, type PreviewLine, type QuoteLook } from "./QuotePreview";
@@ -26,6 +27,7 @@ const LINES_MESSAGE = `Keep the quote to ${MAX_LINES} lines or fewer`;
 const PRICE_MESSAGE = "Enter a price in dollars and cents, such as 49.50";
 const DATE_MESSAGE = "Choose a valid-until date";
 const BEFORE_THE_QUOTE_DATE = "Choose a date on or after the quote's date";
+const MAX_DESCRIPTION = 1000;
 const PLAIN_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
@@ -71,7 +73,7 @@ function schemaFor(quoteDate: string) {
     line_id: z.number().nullable(),
     product_id: z.number(),
     name: z.string(),
-    description: z.string(),
+    description: text("description", MAX_DESCRIPTION),
     quantity: z.string().refine((text) => parseQuantity(text) !== null, QUANTITY_MESSAGE),
     unit_price_cents: z.string().refine((text) => parsePrice(text) !== null, PRICE_MESSAGE),
   });
@@ -181,12 +183,16 @@ export function useQuoteForm(quote: Saved, quoteDate: string, carried: Carried |
     defaultValues: toForm(quote, carried?.keys),
   });
   const shown = useRef(contentOf(quote));
+  const latest = useRef(quote);
+  // The page's quote as it was when a save was taken, which is out of date until the page hears of the save.
+  const beforeSave = useRef<Saved | null>(null);
   const { isDirty } = form.formState;
   const { reset } = form;
 
   useEffect(() => {
+    latest.current = quote;
     const content = contentOf(quote);
-    if (isDirty || content === shown.current) return;
+    if (isDirty || quote === beforeSave.current || content === shown.current) return;
     shown.current = content;
     keepingFocus(() => reset(toForm(quote)));
   }, [quote, isDirty, reset]);
@@ -205,6 +211,7 @@ export function useQuoteForm(quote: Saved, quoteDate: string, carried: Carried |
   const takeSaved = useCallback(
     (sent: QuoteValues, saved: Saved): Carried | null => {
       shown.current = contentOf(saved);
+      beforeSave.current = latest.current;
       // A copy, because getValues() shares the lines with the form, which the reset below replaces.
       const typed = structuredClone(form.getValues());
       const keys = sent.lines.map((line) => line.key);
@@ -319,6 +326,7 @@ function LineBoxes({ form, index, name, onRemove }: LineBoxesProps) {
           id={`${box}-description`}
           rows={2}
           className="input min-h-[58px] field-sizing-content"
+          aria-invalid={!!errors?.description}
           {...register(`lines.${index}.description`)}
         />
       </Field>

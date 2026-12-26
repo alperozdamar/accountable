@@ -294,6 +294,14 @@ def test_a_subtotal_past_a_trillion_dollars_is_refused(api, world):
     assert api.get("/api/quotes").json()[0]["number"] == "QT-0001"
 
 
+def test_a_description_can_be_1000_characters_and_no_more(api, world):
+    quote = add(api, world.deal, new_line(world.seat, description="x" * 1000))
+    assert quote["lines"][0]["description"] == "x" * 1000
+    line = new_line(world.seat, description="x" * 1001)
+    reply = api.post("/api/quotes", json={"deal_id": world.deal, "lines": [line]})
+    assert fields(reply) == {"lines.0.description": "Keep the description to 1,000 characters or fewer"}
+
+
 def test_a_nul_character_in_a_description_is_refused(api, world):
     reply = api.post(
         "/api/quotes", json={"deal_id": world.deal, "lines": [new_line(world.seat, description="Rush\x00order")]}
