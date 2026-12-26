@@ -55,6 +55,23 @@ def _name(value: str) -> str:
     return value
 
 
+def at_most(limit: int, what: str) -> AfterValidator:
+    """Refuses longer text. what is its name in the message, such as "job title"."""
+
+    def check(value: str | None) -> str | None:
+        if value is not None and len(value) > limit:
+            raise ValueError(f"Keep the {what} to {limit:,} characters or fewer")
+        return value
+
+    return AfterValidator(check)
+
+
+def _value(value: int) -> int:
+    if value > MAX_VALUE:
+        raise ValueError("Keep the value to $1 trillion or less")
+    return value
+
+
 def _blank_to_none(value: str | None) -> str | None:
     if value is None:
         return None
@@ -112,7 +129,7 @@ PageOffset = Annotated[int, Query(ge=0, le=MAX_ID)]
 # Asked for per request, so tests can fix them.
 Today = Annotated[date, Depends(db.local_today)]
 Now = Annotated[datetime, Depends(db.utc_now)]
-Dollars = Annotated[StrictInt, Field(ge=0, le=MAX_VALUE)]
+Dollars = Annotated[StrictInt, Field(ge=0), AfterValidator(_value)]
 # Strict, so 49.5, "4950" and true are refused rather than rounded or read as numbers.
 Cents = Annotated[StrictInt, Field(ge=0, le=MAX_CENTS)]
 UtcTime = Annotated[datetime, PlainSerializer(_with_z, return_type=str)]
