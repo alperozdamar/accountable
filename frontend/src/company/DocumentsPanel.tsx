@@ -21,6 +21,7 @@ import {
 
 export const LOGO_TYPE_MESSAGE = "Choose a PNG or JPEG image";
 export const LOGO_SIZE_MESSAGE = "Choose an image of 1 MB or less";
+export const LOGO_UNREAD_MESSAGE = "Couldn't read that file. Choose it again.";
 export const MAX_LOGO_BYTES = 1024 * 1024;
 const LOGO_NAME = /\.(png|jpe?g)$/i;
 
@@ -156,7 +157,13 @@ function AccentColor() {
   );
 }
 
-function LogoChooser({ shownUrl }: { shownUrl: string | null }) {
+type LogoProps = {
+  shownUrl: string | null;
+  /** Given each chosen file's reading, which ends with whether it could be read. */
+  onReading: (reading: Promise<boolean>) => void;
+};
+
+function LogoChooser({ shownUrl, onReading }: LogoProps) {
   const {
     setValue,
     setError,
@@ -166,7 +173,20 @@ function LogoChooser({ shownUrl }: { shownUrl: string | null }) {
   const picker = useRef<HTMLInputElement>(null);
   const error = errors.logo?.message;
 
-  async function choose(event: ChangeEvent<HTMLInputElement>) {
+  async function read(file: File) {
+    try {
+      const base64 = await base64Of(file);
+      const url = `data:${/\.png$/i.test(file.name) ? "image/png" : "image/jpeg"};base64,${base64}`;
+      const size = await imageSize(url).catch(() => null);
+      setValue("logo", { kind: "new", name: file.name, base64, url, size }, { shouldDirty: true });
+      return true;
+    } catch {
+      setError("logo", { type: "client", message: LOGO_UNREAD_MESSAGE });
+      return false;
+    }
+  }
+
+  function choose(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
@@ -174,10 +194,7 @@ function LogoChooser({ shownUrl }: { shownUrl: string | null }) {
     if (!LOGO_NAME.test(file.name)) return setError("logo", { type: "client", message: LOGO_TYPE_MESSAGE });
     if (file.size > MAX_LOGO_BYTES) return setError("logo", { type: "client", message: LOGO_SIZE_MESSAGE });
     clearErrors("logo");
-    const base64 = await base64Of(file);
-    const url = `data:${/\.png$/i.test(file.name) ? "image/png" : "image/jpeg"};base64,${base64}`;
-    const size = await imageSize(url).catch(() => null);
-    setValue("logo", { kind: "new", name: file.name, base64, url, size }, { shouldDirty: true });
+    onReading(read(file));
   }
 
   return (
@@ -214,7 +231,7 @@ function LogoChooser({ shownUrl }: { shownUrl: string | null }) {
           accept="image/png,image/jpeg"
           className="hidden"
           aria-label="Logo file"
-          onChange={(event) => void choose(event)}
+          onChange={choose}
         />
       </div>
       {error ? (
@@ -228,11 +245,17 @@ function LogoChooser({ shownUrl }: { shownUrl: string | null }) {
   );
 }
 
+type PanelProps = {
+  settings: CompanySettings;
+  Preview: DocumentPreview;
+  onReadingLogo: LogoProps["onReading"];
+};
+
 /**
- * How invoices look (B18 to B22): the design, the accent color and the logo, beside a sample
+ * How quotes and invoices look (B18 to B22): the design, the accent color and the logo, beside a sample
  * invoice drawn with them as they are on the page, before anything is saved.
  */
-export function DocumentsPanel({ settings, Preview }: { settings: CompanySettings; Preview: DocumentPreview }) {
+export function DocumentsPanel({ settings, Preview, onReadingLogo }: PanelProps) {
   const { look, tileUrl: shown } = useSampleLook(settings);
   return (
     <SidePanel title="Documents">
@@ -240,7 +263,7 @@ export function DocumentsPanel({ settings, Preview }: { settings: CompanySetting
         <div className="flex min-w-0 flex-col gap-4">
           <DesignChoice accent={look.accent} />
           <AccentColor />
-          <LogoChooser shownUrl={shown} />
+          <LogoChooser shownUrl={shown} onReading={onReadingLogo} />
         </div>
         <div className="min-w-0 rounded-card bg-page p-4" data-testid="sample-invoice">
           <Preview look={look} />

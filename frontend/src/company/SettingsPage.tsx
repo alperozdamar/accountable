@@ -63,6 +63,15 @@ function SettingsForm({ settings, preview, children }: FormProps) {
   // A save in the page takes a moment to disable the button, which a quick second press can beat.
   const saving = useRef(false);
   const filledFrom = useRef(settings);
+  // A chosen logo takes a moment to read, which a quick Save settings can beat.
+  const readingLogo = useRef<Promise<boolean> | null>(null);
+
+  function waitForLogo(reading: Promise<boolean>) {
+    readingLogo.current = reading;
+    void reading.then(() => {
+      if (readingLogo.current === reading) readingLogo.current = null;
+    });
+  }
 
   // A teammate's newer save fills the form only if nothing has been typed since it was filled (B10).
   // Only settings that have just arrived do: just after a save, these are still the ones from before
@@ -95,6 +104,7 @@ function SettingsForm({ settings, preview, children }: FormProps) {
     if (saving.current) return;
     saving.current = true;
     try {
+      if ((await readingLogo.current) === false) return;
       await form.handleSubmit(submit)(event);
     } finally {
       saving.current = false;
@@ -151,7 +161,7 @@ function SettingsForm({ settings, preview, children }: FormProps) {
               </SidePanel>
             </div>
           </div>
-          <DocumentsPanel settings={settings} Preview={preview} />
+          <DocumentsPanel settings={settings} Preview={preview} onReadingLogo={waitForLogo} />
         </div>
       </form>
     </FormProvider>

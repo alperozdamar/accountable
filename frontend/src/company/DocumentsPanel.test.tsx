@@ -177,6 +177,43 @@ describe("the Documents panel", () => {
     expect("logo" in (patches(calls)[1].body as object)).toBe(false);
   });
 
+  it("waits for a logo that's still being read, and sends it with the save", async () => {
+    const { calls } = await open(SAVED, { "PATCH /settings": WITH_LOGO });
+    const logo = file("logo.png", "png bytes");
+    let read = () => undefined as void;
+    const reading = new Promise<ArrayBuffer>((resolve) => {
+      read = () => resolve(new TextEncoder().encode("png bytes").buffer);
+    });
+    logo.arrayBuffer = () => reading;
+    await choose(logo);
+    await user().click(screen.getByRole("button", { name: "Save settings" }));
+    expect(patches(calls)).toHaveLength(0);
+
+    read();
+    await waitFor(() => expect(patches(calls)).toHaveLength(1));
+    expect(patches(calls)[0].body).toMatchObject({ logo: btoa("png bytes") });
+  });
+
+  it("says so beside Logo when a chosen file can't be read, and doesn't save without it", async () => {
+    const { calls } = await open(SAVED, { "PATCH /settings": SAVED });
+    const logo = file("logo.png", "png bytes");
+    let fail = () => undefined as void;
+    const reading = new Promise<ArrayBuffer>((_, reject) => {
+      fail = () => reject(new Error("The file has moved."));
+    });
+    logo.arrayBuffer = () => reading;
+    await choose(logo);
+    await user().click(screen.getByRole("button", { name: "Save settings" }));
+    fail();
+    expect(await screen.findByText("Couldn't read that file. Choose it again.")).toBeTruthy();
+    expect(patches(calls)).toHaveLength(0);
+
+    // The rest of the page can still be saved.
+    await user().click(screen.getByRole("button", { name: "Save settings" }));
+    await waitFor(() => expect(patches(calls)).toHaveLength(1));
+    expect("logo" in (patches(calls)[0].body as object)).toBe(false);
+  });
+
   it("sends null to remove the logo", async () => {
     const { calls } = await open(WITH_LOGO, { "PATCH /settings": SAVED });
     await screen.findByAltText("Logo");

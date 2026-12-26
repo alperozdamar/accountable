@@ -14,6 +14,8 @@ from accountable.who import Authorship
 Status = Literal["draft", "sent", "accepted", "declined"]
 
 MAX_LINES = 100
+# The most characters in a line's description, the same as on an invoice.
+MAX_DESCRIPTION = 1000
 LINES_MESSAGE = f"Keep the quote to {MAX_LINES} lines or fewer"
 PRICE_MESSAGE = "Enter a price in dollars and cents, such as 49.50"
 BEFORE_THE_QUOTE_DATE = "Choose a date on or after the quote's date"
@@ -68,7 +70,7 @@ class LineIn(api.Request):
 
     id: api.Id | None = None
     product_id: api.Id | None = None
-    description: api.OptionalText = None
+    description: Annotated[api.OptionalText, api.at_most(MAX_DESCRIPTION, "description")] = None
     quantity: tax.Quantity
     unit_price_cents: api.Cents
 

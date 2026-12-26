@@ -203,7 +203,7 @@ A check constraint keeps `status` to the four. A unique index on `deal_id`, for 
 | position | integer | its place on the quote, from 1, in the order the lines were added (Q12) |
 | product_id | foreign key | the product it was added from. Products are never deleted, so it needs no delete rule |
 | name | text | the product's name when the line was added, taken from the products table, never from the request (Q13) |
-| description | text | optional, and can hold several lines |
+| description | text | optional, up to 1,000 characters, and can hold several lines |
 | quantity | integer | 1 to 1,000,000 (B17) |
 | unit_price_cents | 64-bit integer | whole US cents, 0 to 100,000,000,000,000, as a product's price is |
 
