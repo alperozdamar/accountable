@@ -21,6 +21,8 @@ git checkout --no-track -B main origin/week1day4-end
 git checkout -b subagents
 ```
 
+If `data/accountable.db` is from your own build, rename it before you run mine. The command is in the README, under [Switching to my version](../../README.md#switching-to-my-version).
+
 ### Create two subagents
 
 The reviewer runs on Sonnet, so that a different model from your session's checks the work. If your session already runs Sonnet, change the reviewer's "Sonnet" to "Haiku" in the prompt. ui-check runs on Sonnet too. On a larger model, checking every page can take up to 40 minutes.
@@ -250,7 +252,7 @@ Then, in the same session, have your agent fix the Important findings:
 Fix the Important findings from the review. Run npm run check when you're done. Leave the commits to me.
 ```
 
-Then open `render.yaml` and check that its `region` is the Render region nearest your Supabase project: `oregon`, `ohio`, `virginia`, `frankfurt` or `singapore`. Render can't change it later.
+Then open `render.yaml` and check that its `region` is the Render region nearest your Supabase project: `oregon`, `ohio`, `virginia`, `frankfurt` or `singapore`. Render can't change it later. Check that `TZ` is your team's time zone too, such as `America/New_York`. My version has `Europe/London`.
 
 ```
 git add .
