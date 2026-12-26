@@ -81,6 +81,8 @@ The student adds a harness to Accountable, then makes one change through all six
 - **The fake key:** `npm run check` stays red until `make-it-fail` is deleted on both the student's machine and their fork, because gitleaks scans every branch.
 - **Hooks in other agents:** if the student's agent doesn't support a hook, it says so. The pre-commit hook and CI work with any agent.
 - **Starting from Ed's Day 3 version:** the student moves their `main` onto `week1day3-end` first, using the commands in the instructions. Branching from `week1day3-end` without moving `main` leads to conflicts at the merge.
+- **`git push fork harness` fails because there's no `fork` remote:** the student skipped "Fork the repo" at the start of `course/instructions/week1day3.md`. Do that step now, then push again. Leave `origin` on `ed-donner/accountable`. If the student pointed it at their own fork, put it back with `git remote set-url origin https://github.com/ed-donner/accountable.git`, because later days read Ed's branches from `origin`.
+- **Ed's version fails on the student's old database (Days 4 and 5):** `data/accountable.db` isn't in git and stays in place when the student switches branches. If their own build made it, Ed's version can fail with "no such table", "NoSuchTableError" or "Can't locate revision", or run with errors on some pages. Stop the app and rename the file, as `README.md` shows under "Switching to my version". Never delete it.
 
 ## Day 5: Subagents and Agent Teams
 
@@ -117,7 +119,7 @@ Ed builds the change with an agent team on camera as a demo. Students build it i
 - **Supabase's Data API:** Supabase serves the tables in the `public` schema to anyone holding the publishable key unless row-level security is on. Every table needs it, turned on in a migration, including any table a later change adds.
 - **The region:** `render.yaml` sets Render's region, which can't change once the service exists. It should be the Render region nearest the Supabase project (`oregon`, `ohio`, `virginia`, `frankfurt` or `singapore`); every query crosses between the two.
 - **Two ways to run it:** `npm run dev` runs on this computer with the sample data and made-up teammates, and never touches Supabase. `npm start` builds the app and runs it the way Render does, against Supabase, and its migrations change the real database.
-- **Today's date on Render:** Render runs on UTC, so `render.yaml` should set `TZ` to the team's time zone, such as `America/New_York`.
+- **Today's date on Render:** Render runs on UTC, so `render.yaml` should set `TZ` to the team's time zone, such as `America/New_York`. Ed's version has `Europe/London`, so a student who deploys it changes that line.
 - **The `.env` hook stops any shell command that names `.env`,** even a help message that mentions it. The agent can write such a file with its file tools instead.
 - **Render's Python version:** Render's default Python is newer than the 3.12 that `pyproject.toml` requires, so `render.yaml` should set `PYTHON_VERSION` to a 3.12 release.
 - **Render's free plan:** the app sleeps after 15 minutes without visits and takes about a minute to wake. The first deploy starts when the student clicks Deploy Blueprint. After that, each push to `main` deploys once CI passes on it, about 5 minutes after the push now that CI leaves out the end-to-end tests.
