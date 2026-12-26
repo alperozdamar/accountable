@@ -1143,7 +1143,7 @@ It asks an AI model through OpenRouter, so it needs an OpenRouter key and an int
 2. Add it to `.env` in this folder, on a line of its own, as `OPENROUTER_API_KEY=` followed by the key. Make `.env` if it isn't there yet.
 3. Stop Accountable with Ctrl+C, and start it again with `npm run dev`.
 
-**Choosing a model.** The Copilot uses `openrouter/free` unless told otherwise. That's OpenRouter's router across its free models, which picks one for each request. To choose a model, add `OPENROUTER_MODEL=` followed by its name on OpenRouter, such as `openai/gpt-4o-mini`, to `.env`, and start Accountable again. It must be a model that can use tools, and a paid one needs credits on the OpenRouter account. The panel names the model in use before the first question.
+**Choosing a model.** The Copilot uses `openrouter/free` unless told otherwise. That's OpenRouter's router across its free models, which picks one for each request. To choose a model, add `OPENROUTER_MODEL=` followed by its name on OpenRouter, such as `openai/gpt-6-luna`, to `.env`, and start Accountable again. It must be a model that can use tools, and a paid one needs credits on the OpenRouter account. The panel names the model in use before the first question.
 
 **The free limits.** A free key allows 20 requests a minute, and 50 a day until the account has bought $10 of credits, then 1,000 a day. One question takes at least two requests, often more, and everyone using the key shares its limits. When a limit is reached, the panel says which one.
 
