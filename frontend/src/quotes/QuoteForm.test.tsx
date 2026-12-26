@@ -219,6 +219,14 @@ describe("checks before saving", () => {
     expect(calls.filter((call) => call.method === "PATCH")).toEqual([]);
   });
 
+  it("refuse a description over 1,000 characters, beside its box", async () => {
+    const calls = show([line(1, 1, 100)]);
+    fireEvent.change(await screen.findByLabelText("Description"), { target: { value: "x".repeat(1001) } });
+    await user().click(screen.getByRole("button", { name: "Save quote" }));
+    expect(await screen.findByText("Keep the description to 1,000 characters or fewer")).toBeTruthy();
+    expect(calls.filter((call) => call.method === "PATCH")).toEqual([]);
+  });
+
   it("refuse a subtotal past $1 trillion", async () => {
     const calls = show([line(1, 1, 4950)]);
     await retype(boxes(0).quantity, "1,000,000");
