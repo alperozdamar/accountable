@@ -5,18 +5,15 @@ import { z } from "zod";
 
 import { Field } from "../../components/Field";
 import { FormDialog } from "../../components/FormDialog";
-import { WEBSITE_MESSAGE, isWebsite } from "../../lib/validate";
+import { WEBSITE_MESSAGE, isWebsite, line, notes } from "../../lib/validate";
 import { useSaveOrganization, type Organization, type OrganizationDetail } from "../queries";
 import { showSaveError } from "./server-errors";
 
 const schema = z.object({
-  name: z.string().trim().min(1, "Enter a name"),
-  website: z
-    .string()
-    .trim()
-    .refine((value) => value === "" || isWebsite(value), WEBSITE_MESSAGE),
-  industry: z.string().trim(),
-  notes: z.string().trim(),
+  name: line("name").min(1, "Enter a name"),
+  website: line("website").refine((value) => value === "" || isWebsite(value), WEBSITE_MESSAGE),
+  industry: line("industry"),
+  notes: notes("notes"),
 });
 
 type Values = z.infer<typeof schema>;

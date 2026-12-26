@@ -64,7 +64,7 @@ def top_position(conn: Connection, stage: str) -> int:
     return 0 if lowest is None else lowest - 1
 
 
-def _make_customer(conn: Connection, contact_id: int | None) -> str | None:
+def make_customer(conn: Connection, contact_id: int | None) -> str | None:
     """Returns the contact's name if this made them a customer."""
     if contact_id is None:
         return None
@@ -88,7 +88,7 @@ def add_deal(conn: Connection, values: dict[str, Any], *, today: date, now: date
     row["updated_at"] = now
     deal_id = conn.execute(insert(deals).values(**row).returning(deals.c.id)).scalar_one()
     if stage == "won":
-        _make_customer(conn, row.get("main_contact_id"))
+        make_customer(conn, row.get("main_contact_id"))
     return deal_id
 
 
@@ -139,7 +139,7 @@ def change_stage(
     conn.execute(update(deals).where(deals.c.id == deal_id).values(**values))
 
     if new_stage == "won":
-        result.new_customer = _make_customer(conn, deal.main_contact_id)
+        result.new_customer = make_customer(conn, deal.main_contact_id)
     return result
 
 
