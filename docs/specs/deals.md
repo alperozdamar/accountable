@@ -16,7 +16,7 @@ Part of the [spec](../spec.md), which has the summary, the terms, the quality ru
 - **S2.** The entry reads "Moved from Proposal to Negotiation", and on timelines it shows who moved the deal (A7). It appears on the deal's timeline, on its main contact's timeline, on its organization's timeline and in the dashboard's recent activity.
 - **S3.** Moving a card within its own column changes nothing but its place, and adds no entry.
 - **S4.** A probability set by hand stays until the stage changes.
-- **S5.** A won deal with a blank main contact is still won. There's just no contact to update.
+- **S5.** A won deal with a blank main contact is still won. There's just no contact to update. A main contact chosen after the deal is won becomes a customer too.
 - **S6.** A contact's status can be edited by hand at any time. Apart from that, only a move to Won changes it, and nothing changes it back. Moving a deal to Qualified doesn't make its contact Qualified: they share a word and nothing else.
 - **S7.** A reopened deal keeps its close date, so it shows as late from the next day until someone sets a new date.
 - **S8.** A deal added straight into Won counts as a win, so its main contact becomes a customer. It gets no stage-change entry, because nothing moved.
@@ -32,7 +32,7 @@ Part of the [spec](../spec.md), which has the summary, the terms, the quality ru
 - **P6.** A late card stands out through a Late chip and a Raspberry tint across the whole card, pale in light mode and deep in dark mode.
 - **P7.** Each column has an Add deal button that opens the form at that stage.
 - **P8.** After a drop on Won or Lost, a message says what else changed, such as "Marked as Won. Close date set to today. Sam Carter is now a customer."
-- **P9.** Cards can also be moved with the keyboard. Space picks a card up, the arrow keys move it within and across columns, and Space drops it. Enter opens the deal.
+- **P9.** Cards can also be moved with the keyboard. Space picks a card up, the arrow keys move it within and across columns, and Space drops it. Enter opens the deal. A screen reader says the deal's name and the column it's over.
 - **P10.** There's no undo. Dropping a card on Won replaces the expected close date and any hand-set probability, and makes the main contact a customer. Dragging it back restores none of these, which is why P8's message says exactly what changed.
 - **P11.** Every deal stays on the board, so the Won and Lost columns only get longer and could reach hundreds of cards. Each column scrolls by itself.
 

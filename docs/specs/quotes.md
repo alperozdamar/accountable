@@ -31,7 +31,7 @@ An accepted quote can make one invoice (Q38), which doesn't change its status.
 
 | Field | Rule | Message beside the field |
 |---|---|---|
-| Description | Optional, over as many lines as it needs. Starts as the product's description | |
+| Description | Optional. Up to 1,000 characters, over several lines. Starts as the product's description | Keep the description to 1,000 characters or fewer |
 | Quantity | Required. A whole number from 1 to 1,000,000, with commas allowed when typed (B17) | Enter a whole number from 1 to 1,000,000 |
 | Unit price | Required. Dollars and cents from $0.00 to $1 trillion, typed as a product's price is (G4) | Enter a price in dollars and cents, such as 49.50 |
 

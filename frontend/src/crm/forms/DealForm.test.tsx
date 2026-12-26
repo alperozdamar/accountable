@@ -53,6 +53,19 @@ async function choose(name: string, option: RegExp | string) {
   await user().click(await screen.findByRole("option", { name: option }));
 }
 
+describe("a deal's value", () => {
+  it("says how big it can be when it's over $1 trillion", async () => {
+    const calls = api({ "PATCH /deals/5": DEAL });
+    renderApp(<DealForm record={DEAL} onClose={vi.fn()} />);
+    await ready();
+    await user().clear(field("Value"));
+    await user().type(field("Value"), "1,000,000,000,001");
+    await user().click(screen.getByRole("button", { name: "Save deal" }));
+    expect(await screen.findByText("Keep the value to $1 trillion or less")).toBeTruthy();
+    expect(calls.filter((call) => call.method === "PATCH")).toHaveLength(0);
+  });
+});
+
 describe("adding a deal", () => {
   it("defaults to New with its usual probability", async () => {
     api();

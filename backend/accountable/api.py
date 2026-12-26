@@ -18,6 +18,9 @@ from pydantic import AfterValidator, BaseModel, ConfigDict, Field, PlainSerializ
 from accountable import db
 
 MAX_VALUE = 1_000_000_000_000
+# The most characters in one of the CRM's one-line boxes, such as a name, and in notes and descriptions.
+MAX_LINE = 200
+MAX_NOTES = 10_000
 # Prices go up to the same $1 trillion, in whole cents (G3).
 MAX_CENTS = MAX_VALUE * 100
 # The largest id both databases can hold: Postgres's integer columns stop here,
@@ -82,6 +85,23 @@ def _description(value: str) -> str:
     return value
 
 
+def at_most(limit: int, what: str) -> AfterValidator:
+    """Refuses longer text. what is its name in the message, such as "job title"."""
+
+    def check(value: str | None) -> str | None:
+        if value is not None and len(value) > limit:
+            raise ValueError(f"Keep the {what} to {limit:,} characters or fewer")
+        return value
+
+    return AfterValidator(check)
+
+
+def _value(value: int) -> int:
+    if value > MAX_VALUE:
+        raise ValueError("Keep the value to $1 trillion or less")
+    return value
+
+
 def _blank_to_none(value: str | None) -> str | None:
     if value is None:
         return None
@@ -130,10 +150,19 @@ def _with_z(value: datetime) -> str:
 
 Name = Annotated[str, AfterValidator(_name)]
 # An activity's, which the activity form and the Copilot both check (A1, Z11).
-Description = Annotated[str, AfterValidator(_description)]
 OptionalText = Annotated[str | None, AfterValidator(_blank_to_none)]
 Email = Annotated[str | None, AfterValidator(_email)]
 Website = Annotated[str | None, AfterValidator(_website)]
+# The CRM's text, with its limits. The forms and the Copilot's tools share these, so the Copilot
+# finds text that's too long before it asks for approval.
+RecordName = Annotated[Name, at_most(MAX_LINE, "name")]
+RecordEmail = Annotated[Email, at_most(MAX_LINE, "email")]
+RecordWebsite = Annotated[Website, at_most(MAX_LINE, "website")]
+Industry = Annotated[OptionalText, at_most(MAX_LINE, "industry")]
+Phone = Annotated[OptionalText, at_most(MAX_LINE, "phone")]
+JobTitle = Annotated[OptionalText, at_most(MAX_LINE, "job title")]
+Notes = Annotated[OptionalText, at_most(MAX_NOTES, "notes")]
+Description = Annotated[str, AfterValidator(_description), at_most(MAX_NOTES, "description")]
 Id = Annotated[int, Field(ge=1, le=MAX_ID)]
 PathId = Annotated[int, Path(ge=1, le=MAX_ID)]
 # A record to narrow a list to, such as /api/invoices?deal_id=7, or None for every row.
@@ -143,7 +172,7 @@ PageOffset = Annotated[int, Query(ge=0, le=MAX_ID)]
 # Asked for per request, so tests can fix them.
 Today = Annotated[date, Depends(db.local_today)]
 Now = Annotated[datetime, Depends(db.utc_now)]
-Dollars = Annotated[StrictInt, Field(ge=0, le=MAX_VALUE)]
+Dollars = Annotated[StrictInt, Field(ge=0), AfterValidator(_value)]
 # Strict, so 49.5, "4950" and true are refused rather than rounded or read as numbers.
 Cents = Annotated[StrictInt, Field(ge=0, le=MAX_CENTS)]
 UtcTime = Annotated[datetime, PlainSerializer(_with_z, return_type=str)]

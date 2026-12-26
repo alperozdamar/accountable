@@ -48,17 +48,17 @@ IncomingTime = Annotated[datetime, AfterValidator(_to_utc)]
 
 
 class OrganizationCreate(api.Request):
-    name: api.Name
-    website: api.Website = None
-    industry: api.OptionalText = None
-    notes: api.OptionalText = None
+    name: api.RecordName
+    website: api.RecordWebsite = None
+    industry: api.Industry = None
+    notes: api.Notes = None
 
 
 class OrganizationUpdate(api.Request):
-    name: api.Name | MISSING = MISSING
-    website: api.Website = None
-    industry: api.OptionalText = None
-    notes: api.OptionalText = None
+    name: api.RecordName | MISSING = MISSING
+    website: api.RecordWebsite = None
+    industry: api.Industry = None
+    notes: api.Notes = None
 
 
 class Organization(BaseModel):
@@ -106,20 +106,20 @@ class OrganizationImpact(BaseModel):
 
 
 class ContactCreate(api.Request):
-    name: api.Name
+    name: api.RecordName
     organization_id: api.Id
-    email: api.Email = None
-    phone: api.OptionalText = None
-    job_title: api.OptionalText = None
+    email: api.RecordEmail = None
+    phone: api.Phone = None
+    job_title: api.JobTitle = None
     status: Status = "lead"
 
 
 class ContactUpdate(api.Request):
-    name: api.Name | MISSING = MISSING
+    name: api.RecordName | MISSING = MISSING
     organization_id: api.Id | None = None
-    email: api.Email = None
-    phone: api.OptionalText = None
-    job_title: api.OptionalText = None
+    email: api.RecordEmail = None
+    phone: api.Phone = None
+    job_title: api.JobTitle = None
     status: Status | MISSING = MISSING
 
 
@@ -151,7 +151,7 @@ class ContactImpact(BaseModel):
 
 
 class DealCreate(api.Request):
-    name: api.Name
+    name: api.RecordName
     organization_id: api.Id
     main_contact_id: api.Id
     stage: Stage = "new"
@@ -161,7 +161,7 @@ class DealCreate(api.Request):
 
 
 class DealUpdate(api.Request):
-    name: api.Name | MISSING = MISSING
+    name: api.RecordName | MISSING = MISSING
     organization_id: api.Id | None = None
     main_contact_id: api.Id | None = None
     stage: Stage | MISSING = MISSING

@@ -1,8 +1,8 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, defaultScheduler, notifyManager } from "@tanstack/react-query";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { Toaster } from "sonner";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { queryDefaults } from "../../lib/queryDefaults";
 import { holdSaves, mockApi, user, type Call } from "../../test-utils";
@@ -92,6 +92,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.useRealTimers();
 });
 
@@ -114,6 +115,17 @@ function show(address: string, invoice?: InvoiceControls) {
     </QueryClientProvider>,
   );
   return client;
+}
+
+/** Every value put in the first line's Quantity from now on, so one it shows only for a moment is caught too. */
+function quantitiesShown() {
+  const shown: string[] = [];
+  const value = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!;
+  vi.spyOn(HTMLInputElement.prototype, "value", "set").mockImplementation(function (this: HTMLInputElement, next) {
+    if (this.id === "quote-line-0-quantity") shown.push(next);
+    value.set!.call(this, next);
+  });
+  return shown;
 }
 
 /** A backend holding this quote, whose saves and status changes change what the next read gets. */
@@ -247,6 +259,26 @@ describe("saving a draft", () => {
       { valid_until: "2026-12-05", lines: [{ id: 31, description: null, quantity: 20, unit_price_cents: 48000 }] },
       { valid_until: "2026-12-05", lines: [{ id: 31, description: null, quantity: 25, unit_price_cents: 48000 }] },
     ]);
+  });
+
+  it("shows what was saved, never the quote from before, however late the page hears of the save", async () => {
+    await showQuote(DRAFT);
+    await retype(quantityBox(), "20");
+    const shown = quantitiesShown();
+    const held: (() => void)[] = [];
+    notifyManager.setScheduler((news) => held.push(news));
+    onTestFinished(() => notifyManager.setScheduler(defaultScheduler));
+    await user().click(screen.getByRole("button", { name: "Save quote" }));
+
+    // The form has taken the reply, and the page still has the quote from before the save.
+    expect(await screen.findByText("Quote saved.")).toBeTruthy();
+    expect(quantityBox().value).toBe("20");
+    act(() => {
+      notifyManager.setScheduler(defaultScheduler);
+      for (const news of held) news();
+    });
+    expect(quantityBox().value).toBe("20");
+    expect(shown).not.toContain("12");
   });
 
   it("keeps what was typed and shows the words when a teammate sent it meanwhile (Q21)", async () => {

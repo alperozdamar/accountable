@@ -300,41 +300,41 @@ Probability = Annotated[StrictInt, Field(ge=0, le=100, description="A whole perc
 
 
 class AddOrganizationArguments(Arguments):
-    name: api.Name
-    website: api.Website = None
-    industry: api.OptionalText = None
-    notes: api.OptionalText = None
+    name: api.RecordName
+    website: api.RecordWebsite = None
+    industry: api.Industry = None
+    notes: api.Notes = None
 
 
 class EditOrganizationArguments(Arguments):
     id: RecordId = Field(description="The organization's id")
-    name: api.Name | MISSING = MISSING
-    website: api.Website | MISSING = MISSING
-    industry: api.OptionalText | MISSING = MISSING
-    notes: api.OptionalText | MISSING = MISSING
+    name: api.RecordName | MISSING = MISSING
+    website: api.RecordWebsite | MISSING = MISSING
+    industry: api.Industry | MISSING = MISSING
+    notes: api.Notes | MISSING = MISSING
 
 
 class AddContactArguments(Arguments):
-    name: api.Name
+    name: api.RecordName
     organization_id: RecordId = Field(description="The id of the organization they work for")
-    email: api.Email = None
-    phone: api.OptionalText = None
-    job_title: api.OptionalText = None
+    email: api.RecordEmail = None
+    phone: api.Phone = None
+    job_title: api.JobTitle = None
     status: Status = "lead"
 
 
 class EditContactArguments(Arguments):
     id: RecordId = Field(description="The contact's id")
-    name: api.Name | MISSING = MISSING
+    name: api.RecordName | MISSING = MISSING
     organization_id: RecordId | MISSING = MISSING
-    email: api.Email | MISSING = MISSING
-    phone: api.OptionalText | MISSING = MISSING
-    job_title: api.OptionalText | MISSING = MISSING
+    email: api.RecordEmail | MISSING = MISSING
+    phone: api.Phone | MISSING = MISSING
+    job_title: api.JobTitle | MISSING = MISSING
     status: Status | MISSING = MISSING
 
 
 class AddDealArguments(Arguments):
-    name: api.Name
+    name: api.RecordName
     organization_id: RecordId
     main_contact_id: RecordId
     stage: Stage = "new"
@@ -346,7 +346,7 @@ class AddDealArguments(Arguments):
 # Every field of the deal's but its stage, which only move_deal changes (Z11). A docstring here would reach the model.
 class EditDealArguments(Arguments):
     id: RecordId = Field(description="The deal's id")
-    name: api.Name | MISSING = MISSING
+    name: api.RecordName | MISSING = MISSING
     organization_id: RecordId | MISSING = MISSING
     main_contact_id: RecordId | MISSING = MISSING
     value: api.Dollars | MISSING = MISSING

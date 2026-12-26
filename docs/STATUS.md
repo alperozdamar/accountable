@@ -272,6 +272,14 @@ A third review of the `mvp` branch against `main` using `docs/REVIEW.md` found t
 
 `npm test` now runs 1,368 tests.
 
+## Small fixes after the reviews
+
+- **Values over $1 trillion** were refused with "Enter a whole number of dollars, zero or more". The message now gives the limit. (F6)
+- **Text had no longest length.** Notes and descriptions now take up to 10,000 characters and any other text up to 200, checked in the forms and the backend. (F6)
+- **A main contact chosen after a deal was won** stayed a lead. They now become a customer, as the contact on a newly won deal does. (S5)
+- **Screen readers read out a card's id during a drag.** They now say the deal's name and the column it's over. (P9)
+- **The drag speed test's title** said no task went over 250ms, but the test checks the middle one of five drags. The title and a comment now say so.
+
 ## Shared code out of crm/
 
 Done on the `prepare` branch, ahead of business areas beside the CRM, such as products, settings and invoices. The code any area needs moved out of `crm/` to the top level, on both sides, so a new area never imports `crm/`. The app does the same as before.
@@ -1001,6 +1009,13 @@ Left as it is: the run instructions below still say the Documents panel sets how
 
 `npm run check` passes: 6,548 tests in 8m 03s, of which 4,442 backend, 1,748 frontend, 339 end-to-end and 19 speed: this branch's tests with main's. One unit test took a second or more, `test_the_data_really_is_at_the_limits` at 1.2s, as before, while another run on the computer was busy.
 
+## Small fixes to settings, quotes and the harness
+
+- **A logo could be left out of a save.** Pressing Save settings while the page was still reading the chosen file saved without it. The save now waits for the file, and nothing is saved if the file can't be read. (B21)
+- **A saved quote's form went back to the old values for a moment,** as the settings form once did. It now ignores the quote from before the save. The test holds back the page's news of the save and checks every value the box shows. (Q19)
+- **A quote line's description had no limit.** It's now 1,000 characters, as on an invoice. (Q13)
+- **`ui-check.md`** now reads `cash-flow.md`, and the instructions below say the Documents panel sets how quotes look too.
+
 ## The books: build
 
 Accountable keeps double-entry books in the background (J1 to J16, `docs/changes/books/`). Every issued or voided invoice, payment recorded or deleted, bill added, changed, deleted, marked paid or marked unpaid, and every change to the opening balance posts a journal entry inside the same transaction as the change. A reversal swaps the stored lines of the entry it undoes and takes its date, and nothing updates or deletes an entry. Four checks, in `backend/tests/test_books_checks.py`, read the rows and not the posting code: every entry balances, the books balance, Receivable equals what the issued invoices still owe, and Payable equals the unpaid bills. They run on the sample data and after every kind of change.
@@ -1103,7 +1118,7 @@ Below the dashboard's own part, the Money section starts with the cash flow: the
 
 The menu under your initials also has an Accounting group, with Profit and loss, Balance sheet, Journal and Aged balances. Each page says its report is coming soon. Behind them the books are kept: the first start after this change posts the entries for every invoice, payment, bill and opening balance the database already has, so the books are complete from the start, and on a new database the sample data posts its own.
 
-The search box in the top bar finds organizations, contacts, deals and active products by any part of their name. The round button at the top right, with your initials, opens a menu with your name, the theme, Company settings and Sign out. Company settings holds the business's details for its quotes and invoices: its name, address, email and phone, the sales tax, the payment terms, and the prefixes for quote and invoice numbers. Its Cash panel holds the opening balance, the cash in the bank at the start of a chosen day, which the dashboard's cash flow counts from. Its Documents panel sets how invoices look: one of three designs, an accent color and the company's logo, with a sample invoice that changes as you choose. The whole team shares one set. The theme can be Light, Dark, or System, which follows your computer's own setting as it changes. This browser remembers your choice.
+The search box in the top bar finds organizations, contacts, deals and active products by any part of their name. The round button at the top right, with your initials, opens a menu with your name, the theme, Company settings and Sign out. Company settings holds the business's details for its quotes and invoices: its name, address, email and phone, the sales tax, the payment terms, and the prefixes for quote and invoice numbers. Its Cash panel holds the opening balance, the cash in the bank at the start of a chosen day, which the dashboard's cash flow counts from. Its Documents panel sets how quotes and invoices look: one of three designs, an accent color and the company's logo, with a sample invoice that changes as you choose. The whole team shares one set. The theme can be Light, Dark, or System, which follows your computer's own setting as it changes. This browser remembers your choice.
 
 ### Stop it
 

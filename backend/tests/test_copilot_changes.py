@@ -153,6 +153,7 @@ def test_a_card_changes_nothing(api, harbor, follow_up, name):
     ("name", "arguments", "words"),
     [
         ("add_organization", {"name": "   "}, "Enter a name"),
+        ("add_organization", {"name": "x" * 201}, "Keep the name to 200 characters or fewer"),
         ("edit_organization", {"id": 3, "website": "javascript:alert(1)"}, "Enter a website address"),
         ("add_contact", {"name": "Lee Park", "organization_id": 3, "email": "lee at home"}, "Enter a valid email"),
         ("add_contact", {"name": "Lee Park", "organization_id": 3, "status": "partner"}, "status"),
