@@ -41,3 +41,29 @@ export function link(blankAllowed: boolean, message: string) {
     .nullable()
     .refine((id) => id !== null || blankAllowed, message);
 }
+
+/** The most characters in a one-line box, such as a name, and in notes and descriptions. */
+const MAX_LINE = 200;
+const MAX_NOTES = 10_000;
+
+/** The rule for text up to a limit. what is its name in the message, such as "job title". */
+export function text(what: string, limit: number) {
+  // Spread into characters, because length counts an emoji as two and the backend counts it as one.
+  return z
+    .string()
+    .trim()
+    .refine(
+      (value) => [...value].length <= limit,
+      `Keep the ${what} to ${limit.toLocaleString("en-US")} characters or fewer`,
+    );
+}
+
+/** The rule for a one-line box, such as "job title". */
+export function line(what: string) {
+  return text(what, MAX_LINE);
+}
+
+/** The rule for a box that takes several lines, such as "notes". */
+export function notes(what: string) {
+  return text(what, MAX_NOTES);
+}

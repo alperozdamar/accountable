@@ -394,7 +394,7 @@ def test_a_failed_write_changes_nothing(client, make, monkeypatch):
     def fail(*_args, **_values):
         raise RuntimeError("partway through")
 
-    monkeypatch.setattr("accountable.crm.rules._make_customer", fail)
+    monkeypatch.setattr("accountable.crm.rules.make_customer", fail)
     assert client.post(f"/api/deals/{deal}/move", json={"stage": "won"}).status_code == 500
     assert client.get(f"/api/deals/{deal}").json()["stage"] == "new"
     assert client.get(f"/api/deals/{deal}/timeline").json()["total"] == 0
@@ -408,6 +408,6 @@ def test_a_write_still_works_after_one_has_failed(client, make, monkeypatch):
         def fail(*_args, **_values):
             raise RuntimeError("partway through")
 
-        patch.setattr("accountable.crm.rules._make_customer", fail)
+        patch.setattr("accountable.crm.rules.make_customer", fail)
         assert client.post(f"/api/deals/{deal}/move", json={"stage": "won"}).status_code == 500
     assert client.post(f"/api/deals/{deal}/move", json={"stage": "won"}).status_code == 200
