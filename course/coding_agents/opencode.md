@@ -1,6 +1,6 @@
 # Week 1 Day 2 with OpenCode
 
-OpenCode is an open source coding agent that works with many model providers, including free models through OpenCode's own service, OpenCode Zen (its docs now call it the OpenCode Console). In the lesson I use Claude Code; this guide covers the same day in OpenCode V2, run in the VS Code terminal. With its free models, OpenCode is one of the free routes for the course. Expect to need patience: free models are slower and less capable than paid ones.
+OpenCode is an open source coding agent that works with many model providers, including free models through OpenCode's own service, OpenCode Zen (its docs now call it the OpenCode Console). In the lesson I use Claude Code; this guide covers the same day in OpenCode V2, run in the VS Code terminal. OpenCode's desktop app has different commands. With its free models, OpenCode is one of the free routes for the course. Expect to need patience: free models are slower and less capable than paid ones.
 
 Run the commands in the VS Code terminal, in your `accountable` folder. On Windows that terminal is PowerShell. `~` means your home folder; in PowerShell the same folder is `$HOME`.
 
