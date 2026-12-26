@@ -75,6 +75,14 @@ git checkout --no-track -B main origin/week1day2-end
 
 Each day's instructions give these commands with a branch name for that day.
 
+If `data/accountable.db` is from your own build, rename it before you run my version. The database isn't in git and stays in place when you switch branches. My version can then fail with an error such as "no such table" or "Can't locate revision". Stop the app, then run this command. If you already have an `accountable-mine.db`, choose another name.
+
+```bash
+mv data/accountable.db data/accountable-mine.db
+```
+
+My version makes a new database the next time you run it. To go back to your own build, rename my database and give yours its original name again.
+
 ## Share your work
 
 I'd love to see what you build! Please share it with a pull request to `community_contributions`. A pull request needs your own fork of the repo. We make one at the start of Week 1 Day 3, and at the end of that day you share the documents you wrote. The steps, and how to pull my latest changes, are in [course/for_agents/AGENT_GIT_GUIDE.md](course/for_agents/AGENT_GIT_GUIDE.md), and your coding agent can take you through them.
