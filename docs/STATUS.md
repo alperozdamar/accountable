@@ -169,7 +169,7 @@ Changes to the plan and spec found during the build:
 - **Search (Phase 2):** one query answers all three kinds at once, so a keystroke costs one round trip. SQLAlchemy's `autoescape` can't go with `func.lower` on the search text, so `search.py` escapes `%` and `_` itself. SQLite's `lower` is replaced with Python's, so "ÉMILE" finds "émile" on both databases. While the next search loads, the last results stay on screen (K8, new).
 - **NUL in text (Phase 2):** Postgres can't store a NUL character in text, so any request body or search holding one was a 500 there, though SQLite stored it. Every text field and search's `q` now refuse it with a 422, and `test_every_route.py` sends one to every text field the app has.
 
-`TZ` is Europe/London, the team's time zone. The Supabase project is in us-east, so the Render region is `virginia`, beside it.
+`TZ` is Europe/London, the team's time zone. In the original build the Supabase project was in us-east, so the Render region was `virginia`, beside it. This fork's service was made in Oregon, and Render can't move a service, so its `render.yaml` says `oregon`.
 
 The walk on Supabase so far, with `npm start` on this computer:
 
