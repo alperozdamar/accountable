@@ -14,10 +14,6 @@ Stage = Literal["new", "qualified", "proposal", "negotiation", "won", "lost"]
 Status = Literal["lead", "qualified", "customer"]
 ActivityType = Literal["note", "call", "email"]
 
-# The most characters in a one-line box, such as a name, and in notes and descriptions.
-MAX_LINE = 200
-MAX_NOTES = 10_000
-
 FIELD_MESSAGES = {
     "name": api.NAME_MESSAGE,
     "organization_id": "Choose an organization",
@@ -28,17 +24,10 @@ FIELD_MESSAGES = {
     "probability": "Enter a whole number from 0 to 100",
     "close_date": "Choose a close date",
     "type": "Choose a type",
-    "description": "Enter a description",
+    "description": api.DESCRIPTION_MESSAGE,
     "occurred_at": "Choose when it happened",
     "follow_up_date": "Enter a valid date",
 }
-
-
-def _description(value: str) -> str:
-    value = value.strip()
-    if not value:
-        raise ValueError(FIELD_MESSAGES["description"])
-    return value
 
 
 def _to_utc(value: datetime) -> datetime:
@@ -51,14 +40,6 @@ def _to_utc(value: datetime) -> datetime:
         raise ValueError(FIELD_MESSAGES["occurred_at"]) from error
 
 
-Name = Annotated[api.Name, api.at_most(MAX_LINE, "name")]
-Email = Annotated[api.Email, api.at_most(MAX_LINE, "email")]
-Website = Annotated[api.Website, api.at_most(MAX_LINE, "website")]
-Industry = Annotated[api.OptionalText, api.at_most(MAX_LINE, "industry")]
-Phone = Annotated[api.OptionalText, api.at_most(MAX_LINE, "phone")]
-JobTitle = Annotated[api.OptionalText, api.at_most(MAX_LINE, "job title")]
-Notes = Annotated[api.OptionalText, api.at_most(MAX_NOTES, "notes")]
-Description = Annotated[str, AfterValidator(_description), api.at_most(MAX_NOTES, "description")]
 Probability = Annotated[StrictInt, Field(ge=0, le=100)]
 IncomingTime = Annotated[datetime, AfterValidator(_to_utc)]
 
@@ -67,17 +48,17 @@ IncomingTime = Annotated[datetime, AfterValidator(_to_utc)]
 
 
 class OrganizationCreate(api.Request):
-    name: Name
-    website: Website = None
-    industry: Industry = None
-    notes: Notes = None
+    name: api.RecordName
+    website: api.RecordWebsite = None
+    industry: api.Industry = None
+    notes: api.Notes = None
 
 
 class OrganizationUpdate(api.Request):
-    name: Name | MISSING = MISSING
-    website: Website = None
-    industry: Industry = None
-    notes: Notes = None
+    name: api.RecordName | MISSING = MISSING
+    website: api.RecordWebsite = None
+    industry: api.Industry = None
+    notes: api.Notes = None
 
 
 class Organization(BaseModel):
@@ -125,20 +106,20 @@ class OrganizationImpact(BaseModel):
 
 
 class ContactCreate(api.Request):
-    name: Name
+    name: api.RecordName
     organization_id: api.Id
-    email: Email = None
-    phone: Phone = None
-    job_title: JobTitle = None
+    email: api.RecordEmail = None
+    phone: api.Phone = None
+    job_title: api.JobTitle = None
     status: Status = "lead"
 
 
 class ContactUpdate(api.Request):
-    name: Name | MISSING = MISSING
+    name: api.RecordName | MISSING = MISSING
     organization_id: api.Id | None = None
-    email: Email = None
-    phone: Phone = None
-    job_title: JobTitle = None
+    email: api.RecordEmail = None
+    phone: api.Phone = None
+    job_title: api.JobTitle = None
     status: Status | MISSING = MISSING
 
 
@@ -170,7 +151,7 @@ class ContactImpact(BaseModel):
 
 
 class DealCreate(api.Request):
-    name: Name
+    name: api.RecordName
     organization_id: api.Id
     main_contact_id: api.Id
     stage: Stage = "new"
@@ -180,7 +161,7 @@ class DealCreate(api.Request):
 
 
 class DealUpdate(api.Request):
-    name: Name | MISSING = MISSING
+    name: api.RecordName | MISSING = MISSING
     organization_id: api.Id | None = None
     main_contact_id: api.Id | None = None
     stage: Stage | MISSING = MISSING
@@ -238,7 +219,7 @@ class ActivityCreate(api.Request):
     type: ActivityType = "note"
     contact_id: api.Id | None = None
     deal_id: api.Id | None = None
-    description: Description
+    description: api.Description
     occurred_at: IncomingTime | None = None
     follow_up_date: date | None = None
     follow_up_done: StrictBool = False
@@ -246,7 +227,7 @@ class ActivityCreate(api.Request):
 
 class ActivityUpdate(api.Request):
     type: ActivityType | MISSING = MISSING
-    description: Description | MISSING = MISSING
+    description: api.Description | MISSING = MISSING
     occurred_at: IncomingTime | MISSING = MISSING
     follow_up_date: date | None = None
     follow_up_done: StrictBool | MISSING = MISSING
